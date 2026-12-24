@@ -1,7 +1,24 @@
 {
-  "description": "Convx 1.4 — fixes the in-app updater (direct APK downloads, no more browser redirect) and consolidates every font control into one place. Plus everything from 1.3: bundled App Fonts, Auto-DJ mixing, a full-screen lyrics overhaul, waveform seeking in the mini player, a redesigned Liquid Glass system, and a large performance pass.",
+  "description": "DeepWave by VirrTech 1.0 — the first DeepWave release. Rebuilt song transitions (Off / Gapless / Crossfade / AutoMix / DJ) with beat-synced fades, silence trimming and loudness matching, a DeepWave DJ set builder, fade-out sleep timer, A-B loop repeat, and a fresh layered-wave identity.",
   "image": "",
   "changelog": [
+    {
+      "title": "DeepWave Transitions (New)",
+      "items": [
+        "Song transitions rebuilt: pick how songs hand off in Settings → Song transitions — Off, Gapless, Crossfade, DeepWave AutoMix or DJ transitions.",
+        "AutoMix places transitions on beats and phrases, trims silence at both ends, and matches loudness across the fade so the next song enters at the same level.",
+        "Tune fades with Short / Classic / Long presets plus beat-sync, silence-trim, loudness-match and smooth-fade switches. Preview any transition instantly from the same screen."
+      ]
+    },
+    {
+      "title": "DeepWave DJ Set & More (New)",
+      "items": [
+        "DeepWave DJ set builds a seamless queue from your library, sequencing every song to mix into the next by tempo, key and energy — no prompts, works offline.",
+        "The sleep timer now fades out gently over its last 10 seconds instead of stopping abruptly.",
+        "A–B loop repeat: set loop points on the current track from Settings → Song transitions.",
+        "DeepWave by VirrTech: new name, new layered-wave icon, and one-tap transition modes replacing the old buried toggles."
+      ]
+    },
     {
       "title": "Updates & Fonts (Fixed)",
       "items": [

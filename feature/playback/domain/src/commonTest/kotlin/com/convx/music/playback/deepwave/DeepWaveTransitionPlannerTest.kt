@@ -226,6 +226,44 @@ class DeepWaveTransitionPlannerTest {
     }
 
     @Test
+    fun fadePresetsScaleTheRequestedFade() {
+        val short = DeepWaveTransitionPlanner.plan(
+            current = TrackAnalysis(
+                status = TrackAnalysis.STATUS_READY,
+                duration = 200.0,
+                energyCurve = listOf(EnergySample(time = 0.0, energy = 10.0)),
+            ),
+            currentDurationMs = 200_000L,
+            settings = settings().copy(fadePreset = DeepFadePreset.SHORT),
+        )
+        // 6 s x 0.55 = 3.3 s (energy curve present, so no unknown-tier cap).
+        assertEquals(3_300L, short.fadeMs)
+
+        val long = DeepWaveTransitionPlanner.plan(
+            current = TrackAnalysis(
+                status = TrackAnalysis.STATUS_READY,
+                duration = 200.0,
+                energyCurve = listOf(EnergySample(time = 0.0, energy = 10.0)),
+            ),
+            currentDurationMs = 200_000L,
+            settings = settings().copy(fadePreset = DeepFadePreset.LONG),
+        )
+        // 6 s x 1.6 = 9.6 s.
+        assertEquals(9_600L, long.fadeMs)
+    }
+
+    @Test
+    fun unanalyzedShortTracksGetTierCappedFade() {
+        val plan = DeepWaveTransitionPlanner.plan(
+            currentDurationMs = 30_000L,
+            settings = settings(),
+        )
+        // No tempo and no energy curve: fade caps at 8% of 30 s = 2.4 s
+        // instead of the user's 6 s (which the one-third rule allows).
+        assertEquals(2_400L, plan.fadeMs)
+    }
+
+    @Test
     fun smoothFadeOffRestoresEqualPowerCurve() {
         val plan = DeepWaveTransitionPlanner.plan(
             currentDurationMs = 200_000L,

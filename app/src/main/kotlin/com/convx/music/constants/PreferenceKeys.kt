@@ -287,6 +287,8 @@ val TransitionLoudnessMatchKey = booleanPreferencesKey("transitionLoudnessMatch"
 val TransitionLoudnessStrengthKey = floatPreferencesKey("transitionLoudnessStrength")
 /** Smootherstep gain ride (no audible onset/cut-off edge) instead of linear equal power. */
 val TransitionSmoothFadeKey = booleanPreferencesKey("transitionSmoothFade")
+/** DeepWave fade-length preset name ([com.convx.music.playback.deepwave.DeepFadePreset]). */
+val DeepWaveFadePresetKey = stringPreferencesKey("deepWaveFadePreset")
 /** Fade the last 10 seconds out gently when a timed sleep timer expires. */
 val SleepTimerFadeKey = booleanPreferencesKey("sleepTimerFade")
 
