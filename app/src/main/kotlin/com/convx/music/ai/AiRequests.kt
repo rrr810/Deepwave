@@ -68,7 +68,7 @@ object AiRequests {
             }
         } else {
             if (apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${apiKey.trim()}")
-            builder.header("HTTP-Referer", "https://github.com/cosmictaserdev-creator/Convx").header("X-Title", "convx")
+            builder.header("HTTP-Referer", "https://github.com/rrr810/Deepwave").header("X-Title", "deepwave")
             buildJsonObject {
                 if (model.isNotBlank()) put("model", model)
                 put("messages", buildJsonArray {

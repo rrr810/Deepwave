@@ -1,3 +1,9 @@
+DeepWave by VirrTech is a fork of Convx (https://github.com/cosmictaserdev-creator/Convx),
+rebranded and extended (DeepWave transition engine, smootherstep fade curves,
+loudness-matched overlaps, sleep-timer fade-out, new launcher icon). DeepWave remains
+licensed under the GNU General Public License v3.0, as is Convx before it; all Convx
+copyright notices and the vendored-source attributions below are preserved.
+
 Convx bundles source vendored from third-party open-source projects.
 
 ## Lyrics providers
