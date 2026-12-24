@@ -53,11 +53,24 @@ enum class DeepWaveTransitionMode {
     DJ,
 }
 
+/**
+ * Fade-length preset: scales the user's base fade (and, in AutoMix modes, the
+ * minimum blend length in beats). Short keeps transitions snappy; Long lets
+ * AutoMix stretch blends toward phrase-length overlaps.
+ */
+enum class DeepFadePreset(val scale: Double) {
+    SHORT(0.55),
+    CLASSIC(1.0),
+    LONG(1.6),
+}
+
 /** Everything the planner needs from settings, in plain units. */
 data class DeepWaveTransitionSettings(
     val mode: DeepWaveTransitionMode = DeepWaveTransitionMode.AUTOMIX,
     /** User-chosen base fade length in seconds (the Crossfade slider). AutoMix treats it as a floor. */
     val fadeSeconds: Double = 6.0,
+    /** Short/Classic/Long multiplier over [fadeSeconds]. */
+    val fadePreset: DeepFadePreset = DeepFadePreset.CLASSIC,
     /** Snap fade lengths to whole beats/bars and start fades on downbeats. */
     val beatSync: Boolean = true,
     /** Cue the incoming track past leading silence and anchor the fade to real content end. */
@@ -183,12 +196,20 @@ object DeepWaveTransitionPlanner {
         val bpm = trustedBpm(current)
         val beatSyncUsable = cfg.beatSync && bpm != null
 
+        // Fade presets scale the requested length; AutoMix modes also raise
+        // their minimum blend size (in whole beats) with the preset.
+        val baseFadeSeconds = cfg.fadeSeconds * cfg.fadePreset.scale
         var fadeMs: Long
         var fadeBeats = 0
         if (beatSyncUsable) {
-            val minBeats = if (cfg.mode == DeepWaveTransitionMode.CROSSFADE) 4 else 8
+            val minBeats = when {
+                cfg.mode == DeepWaveTransitionMode.CROSSFADE -> 4
+                cfg.fadePreset == DeepFadePreset.SHORT -> 4
+                cfg.fadePreset == DeepFadePreset.LONG -> 12
+                else -> 8
+            }
             fadeMs = CrossfadeEnvelope.beatQuantizedDurationMs(
-                requestedMs = (cfg.fadeSeconds * 1000.0).roundToLong(),
+                requestedMs = (baseFadeSeconds * 1000.0).roundToLong(),
                 bpm = bpm,
                 outgoingDurationMs = (durationSec * 1000.0).roundToLong(),
                 minBeats = minBeats,
@@ -197,9 +218,19 @@ object DeepWaveTransitionPlanner {
             fadeBeats = (fadeMs / (60_000.0 / bpm)).roundToLong().toInt()
         } else {
             fadeMs = CrossfadeEnvelope.durationMs(
-                (cfg.fadeSeconds * 1000.0).roundToLong(),
+                (baseFadeSeconds * 1000.0).roundToLong(),
                 (durationSec * 1000.0).roundToLong(),
             )
+            // Unanalyzed local files (no tempo, not even an energy curve):
+            // cap the fade to a modest slice of the track instead of the
+            // full user length, so a 30-second clip or interlude isn't
+            // mostly crossfade. Analyzed-but-tempoless tracks keep the
+            // user's length — their outro shape is known, just not the grid.
+            if (bpm == null && current.energyCurve.isEmpty()) {
+                val tierCapMs = (durationSec * UNKNOWN_TIER_FRACTION * 1000.0).roundToLong()
+                    .coerceIn(UNKNOWN_TIER_MIN_MS, UNKNOWN_TIER_MAX_MS)
+                fadeMs = minOf(fadeMs, tierCapMs)
+            }
         }
 
         // Short tracks must not spend a third of their life fading.
@@ -402,6 +433,10 @@ object DeepWaveTransitionPlanner {
     const val GAPLESS_FADE_MS = 120L
     const val MIN_FADE_MS = 100L
     const val MAX_LOUDNESS_CORRECTION_DB = 6.0
+
+    private const val UNKNOWN_TIER_FRACTION = 0.08
+    private const val UNKNOWN_TIER_MIN_MS = 1_500L
+    private const val UNKNOWN_TIER_MAX_MS = 8_000L
 
     private const val SHORT_TRACK_SECONDS = 20.0
     private const val MIN_BPM = 40.0

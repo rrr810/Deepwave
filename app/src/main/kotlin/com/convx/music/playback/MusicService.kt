@@ -119,6 +119,7 @@ import com.convx.music.constants.DjReverbTypeKey
 import com.convx.music.constants.DjDelayTypeKey
 import com.convx.music.constants.CrossfadeDurationKey
 import com.convx.music.constants.CrossfadeEnabledKey
+import com.convx.music.constants.DeepWaveFadePresetKey
 import com.convx.music.constants.DeepWaveTransitionModeKey
 import com.convx.music.constants.DisableLoadMoreWhenRepeatAllKey
 import com.convx.music.constants.SleepTimerFadeKey
@@ -127,7 +128,11 @@ import com.convx.music.constants.TransitionLoudnessMatchKey
 import com.convx.music.constants.TransitionLoudnessStrengthKey
 import com.convx.music.constants.TransitionSilenceTrimKey
 import com.convx.music.constants.TransitionSmoothFadeKey
+import com.convx.music.playback.deepwave.DeepFadePreset
+import com.convx.music.playback.deepwave.DeepWaveDjSetPlanner
 import com.convx.music.playback.deepwave.DeepWaveTransitionMode
+import com.convx.music.playback.deepwave.DjSetOptions
+import com.convx.music.playback.deepwave.djSetTrack
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -320,6 +325,15 @@ private const val DEFAULT_CROSSFADE_SECONDS = 5f
 
 /** Gapless mode rides the crossfade machinery on a click-suppression micro-fade. */
 private const val GAPLESS_MICROFADE_SECONDS = 0.12f
+
+/** How long before a transition the settings-screen preview starts playback. */
+private const val PREVIEW_LEAD_MS = 3_000L
+
+/** Maximum library size considered when building a DeepWave DJ set. */
+private const val MAX_DJ_SET_CANDIDATES = 300
+
+/** Tracks in one DeepWave DJ set. */
+private const val DJ_SET_TRACK_COUNT = 40
 private const val INSTANT_SILENCE_SKIP_SETTLE_MS = 350L
 
 // Throttle repeated writes triggered by frequent playback-stat reports.
@@ -739,6 +753,26 @@ class MusicService :
         sleepTimer = SleepTimer(scope, player, fadeOutEnabled = { cachedSleepTimerFade })
         player.addListener(sleepTimer)
 
+        // A-B loop: seek back to the loop start whenever playback crosses
+        // the loop end on the track the points were set on. Reads the
+        // current player each tick, so crossfade handoffs are transparent.
+        scope.launch {
+            while (isActive) {
+                val start = AppSettings.abLoopStartMs.longValue
+                val end = AppSettings.abLoopEndMs.longValue
+                if (
+                    start >= 0L && end > start &&
+                    abLoopMediaId != null &&
+                    abLoopMediaId == player.currentMediaItem?.mediaId &&
+                    player.isPlaying &&
+                    player.currentPosition >= end
+                ) {
+                    player.seekTo(start)
+                }
+                delay(200L)
+            }
+        }
+
         playerInitialized.value = true
         Timber.tag(TAG).d("Player successfully initialized")
 
@@ -1118,6 +1152,7 @@ class MusicService :
         val loudnessMatch: Boolean,
         val loudnessStrength: Float,
         val smoothFade: Boolean,
+        val fadePreset: DeepFadePreset,
     )
 
     private fun observeTransitionPreferences() {
@@ -1164,6 +1199,9 @@ class MusicService :
                 loudnessStrength = ((prefs[TransitionLoudnessStrengthKey] ?: 0.7f).takeIf { it.isFinite() } ?: 0.7f)
                     .coerceIn(0f, 1f),
                 smoothFade = prefs[TransitionSmoothFadeKey] ?: true,
+                fadePreset = prefs[DeepWaveFadePresetKey]
+                    ?.let { runCatching { DeepFadePreset.valueOf(it) }.getOrNull() }
+                    ?: DeepFadePreset.CLASSIC,
             )
         }.distinctUntilChanged().collect(scope) { preferences ->
             AppSettings.crossfadeSeconds.floatValue = if (preferences.enabled) preferences.durationSeconds else 0f
@@ -1174,12 +1212,105 @@ class MusicService :
             AppSettings.loudnessMatchTransitions.value = preferences.loudnessMatch
             AppSettings.loudnessMatchStrength.floatValue = preferences.loudnessStrength
             AppSettings.smoothFadeTransitions.value = preferences.smoothFade
+            AppSettings.fadePreset.value = preferences.fadePreset
             if (!preferences.autoMix) trackAnalyzer?.cancelPending()
             djEngine.enabled = preferences.autoMix
             djEngine.creativeEnabled = preferences.creative
             djEngine.reverbType = preferences.reverb
             djEngine.delayType = preferences.delay
             djEngine.refreshState(player.currentMediaItem?.mediaId)
+        }
+    }
+
+    /** Sets the A-B loop start at the current position (must precede the end point). */
+    fun setAbLoopStart() {
+        abLoopMediaId = player.currentMediaItem?.mediaId
+        AppSettings.abLoopStartMs.longValue = player.currentPosition
+        if (AppSettings.abLoopEndMs.longValue <= AppSettings.abLoopStartMs.longValue) {
+            AppSettings.abLoopEndMs.longValue = -1L
+        }
+    }
+
+    /** Sets the A-B loop end at the current position; the loop runs start→end→start. */
+    fun setAbLoopEnd() {
+        abLoopMediaId = player.currentMediaItem?.mediaId
+        AppSettings.abLoopEndMs.longValue = player.currentPosition
+        if (AppSettings.abLoopEndMs.longValue <= AppSettings.abLoopStartMs.longValue) {
+            AppSettings.abLoopStartMs.longValue = -1L
+        }
+    }
+
+    fun clearAbLoop() {
+        AppSettings.abLoopStartMs.longValue = -1L
+        AppSettings.abLoopEndMs.longValue = -1L
+        abLoopMediaId = null
+    }
+
+    /**
+     * Jumps playback to just before the next transition so it can be heard
+     * immediately (settings-screen preview). Uses the smart planner's
+     * window when one is published, otherwise the standard fade point.
+     * No-ops when nothing is queued after the current track.
+     */
+    fun previewTransition() {
+        val active = player
+        if (!active.hasNextMediaItem()) return
+        val durationMs = active.duration.takeIf { it > 0L } ?: return
+        val windowStartMs = AppSettings.smartTransitionWindow.value?.startMs
+        val fadeMs = (AppSettings.crossfadeSeconds.floatValue * 1000f).toLong()
+        val targetMs = when {
+            windowStartMs != null -> (windowStartMs - PREVIEW_LEAD_MS).coerceAtLeast(0L)
+            else -> (durationMs - fadeMs - PREVIEW_LEAD_MS).coerceAtLeast(0L)
+        }
+        active.seekTo(targetMs)
+        active.playWhenReady = true
+    }
+
+    /**
+     * Builds a DeepWave DJ set from the local library: every candidate is
+     * scored by how well it mixes out of the previous track (tempo, key,
+     * energy flow — see DeepWaveDjSetPlanner), then played back-to-back so
+     * the active transition mode handles each handoff. Analyses are
+     * requested for tracks that don't have one yet; unanalyzed tracks are
+     * still included, ordered after known-good neighbours.
+     */
+    fun playDeepWaveDjSet() {
+        scope.launch {
+            val songs = withContext(Dispatchers.IO) {
+                runCatching { database.allSongs().first() }.getOrNull().orEmpty()
+            }
+            if (songs.isEmpty()) return@launch
+            val seedId = player.currentMediaItem?.mediaId
+            val candidates = songs.take(MAX_DJ_SET_CANDIDATES)
+            val tracks = candidates.map { song ->
+                val analysis = trackAnalyzer?.analysisFor(song.song.id)
+                    ?: com.convx.music.playback.smart.TrackAnalysis()
+                if (!analysis.isUsable) {
+                    val uri = if (song.song.id.startsWith("content://") || song.song.id.startsWith("file://")) {
+                        song.song.id.toUri()
+                    } else {
+                        "https://music.youtube.com/watch?v=${song.song.id}".toUri()
+                    }
+                    trackAnalyzer?.request(song.song.id, uri, song.song.duration.toDouble())
+                }
+                djSetTrack(
+                    id = song.song.id,
+                    analysis = analysis,
+                    durationMs = song.song.duration.coerceAtLeast(0) * 1000L,
+                    artist = song.artists.firstOrNull()?.name.orEmpty(),
+                )
+            }
+            val orderedIds = DeepWaveDjSetPlanner.order(
+                tracks = tracks,
+                seedId = seedId,
+                options = DjSetOptions(targetCount = DJ_SET_TRACK_COUNT),
+            )
+            val byId = candidates.associateBy { it.song.id }
+            val items = orderedIds.mapNotNull { byId[it]?.toMediaItem() }
+            if (items.isEmpty()) return@launch
+            player.setMediaItems(items, 0, 0L)
+            player.prepare()
+            player.playWhenReady = true
         }
     }
 
@@ -2681,6 +2812,9 @@ class MusicService :
     @Volatile private var cachedDisableLoadMoreWhenRepeatAll = false
     @Volatile private var cachedPersistentQueue = true
     @Volatile private var cachedSleepTimerFade = true
+
+    /** Track the A-B loop points belong to; the loop only applies while it is current. */
+    private var abLoopMediaId: String? = null
 
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,

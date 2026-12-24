@@ -1,5 +1,6 @@
 package com.convx.music.data.settings
 
+import com.convx.music.playback.deepwave.DeepFadePreset
 import com.convx.music.playback.deepwave.DeepWaveTransitionMode
 import com.convx.music.playback.deepwave.DeepWaveTransitionSettings
 
@@ -25,11 +26,19 @@ object PlaybackSettings {
     val loudnessMatchTransitions = androidx.compose.runtime.mutableStateOf(true)
     val loudnessMatchStrength = androidx.compose.runtime.mutableFloatStateOf(0.7f)
     val smoothFadeTransitions = androidx.compose.runtime.mutableStateOf(true)
+    val fadePreset = androidx.compose.runtime.mutableStateOf(DeepFadePreset.CLASSIC)
+
+    // A-B loop points for the current track (-1 = unset). Written by
+    // MusicService's setAbLoopStart/End (which also stamp the track id);
+    // the service ticker performs the loop seek.
+    val abLoopStartMs = androidx.compose.runtime.mutableLongStateOf(-1L)
+    val abLoopEndMs = androidx.compose.runtime.mutableLongStateOf(-1L)
 
     /** Snapshot of the current DeepWave transition settings for the planner. */
     fun deepWaveSettings(): DeepWaveTransitionSettings = DeepWaveTransitionSettings(
         mode = transitionMode.value,
         fadeSeconds = crossfadeSeconds.floatValue.toDouble(),
+        fadePreset = fadePreset.value,
         beatSync = beatSyncTransitions.value,
         silenceTrim = silenceTrimTransitions.value,
         loudnessMatch = loudnessMatchTransitions.value,

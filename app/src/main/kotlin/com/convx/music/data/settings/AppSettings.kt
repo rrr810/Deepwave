@@ -21,6 +21,9 @@ object AppSettings {
     val loudnessMatchTransitions get() = PlaybackSettings.loudnessMatchTransitions
     val loudnessMatchStrength get() = PlaybackSettings.loudnessMatchStrength
     val smoothFadeTransitions get() = PlaybackSettings.smoothFadeTransitions
+    val fadePreset get() = PlaybackSettings.fadePreset
+    val abLoopStartMs get() = PlaybackSettings.abLoopStartMs
+    val abLoopEndMs get() = PlaybackSettings.abLoopEndMs
 
     fun deepWaveSettings() = PlaybackSettings.deepWaveSettings()
 

@@ -34,7 +34,10 @@ import com.convx.music.constants.CreativeTransitionsEnabledKey
 import com.convx.music.constants.CrossfadeDurationKey
 import com.convx.music.constants.CrossfadeEnabledKey
 import com.convx.music.constants.BitPerfectKey
+import com.convx.music.constants.DeepWaveFadePresetKey
 import com.convx.music.constants.DeepWaveTransitionModeKey
+import com.convx.music.data.settings.AppSettings
+import com.convx.music.playback.deepwave.DeepFadePreset
 import com.convx.music.constants.DjReverbTypeKey
 import com.convx.music.constants.SleepTimerFadeKey
 import com.convx.music.constants.TransitionBeatSyncKey
@@ -96,6 +99,13 @@ fun SongTransitionsScreen(navController: NavController) {
     val (loudnessStrength, onLoudnessStrengthChange) = rememberPreference(TransitionLoudnessStrengthKey, defaultValue = 0.7f)
     val (smoothFade, onSmoothFadeChange) = rememberPreference(TransitionSmoothFadeKey, defaultValue = true)
     val (sleepTimerFade, onSleepTimerFadeChange) = rememberPreference(SleepTimerFadeKey, defaultValue = true)
+    val (storedPresetName, onStoredPresetNameChange) = rememberPreference(DeepWaveFadePresetKey, defaultValue = "")
+    val currentPreset = DeepFadePreset.entries.firstOrNull { it.name == storedPresetName }
+        ?: DeepFadePreset.CLASSIC
+
+    fun selectPreset(preset: DeepFadePreset) {
+        onStoredPresetNameChange(preset.name)
+    }
     val currentMode = DeepWaveTransitionMode.entries.firstOrNull { it.name == storedModeName } ?: when {
         !enabled -> DeepWaveTransitionMode.OFF
         autoMix && creative -> DeepWaveTransitionMode.DJ
@@ -315,6 +325,34 @@ fun SongTransitionsScreen(navController: NavController) {
                 Footnote(stringResource(R.string.deepwave_transition_mode_desc))
 
                 if (currentMode != DeepWaveTransitionMode.OFF && !bitPerfect) {
+                    Spacer(Modifier.height(8.dp))
+                    IosSettingsGroup(
+                        title = stringResource(R.string.fade_preset_title),
+                        items = listOf(
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.ic_queue_crossfade),
+                                title = { Text(stringResource(R.string.fade_preset_short)) },
+                                description = { Text(stringResource(R.string.fade_preset_short_desc)) },
+                                trailingContent = { if (currentPreset == DeepFadePreset.SHORT) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                                onClick = { selectPreset(DeepFadePreset.SHORT) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.equalizer),
+                                title = { Text(stringResource(R.string.fade_preset_classic)) },
+                                description = { Text(stringResource(R.string.fade_preset_classic_desc)) },
+                                trailingContent = { if (currentPreset == DeepFadePreset.CLASSIC) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                                onClick = { selectPreset(DeepFadePreset.CLASSIC) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.shuffle),
+                                title = { Text(stringResource(R.string.fade_preset_long)) },
+                                description = { Text(stringResource(R.string.fade_preset_long_desc)) },
+                                trailingContent = { if (currentPreset == DeepFadePreset.LONG) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                                onClick = { selectPreset(DeepFadePreset.LONG) },
+                            ),
+                        ),
+                    )
+
                     Spacer(Modifier.height(16.dp))
                     IosSettingsGroup(
                         title = stringResource(R.string.transition_tuning),
@@ -394,6 +432,61 @@ fun SongTransitionsScreen(navController: NavController) {
                                 description = { Text(stringResource(R.string.sleep_timer_fade_desc)) },
                                 trailingContent = { Switch(checked = sleepTimerFade, onCheckedChange = onSleepTimerFadeChange) },
                                 onClick = { onSleepTimerFadeChange(!sleepTimerFade) },
+                            ),
+                        ),
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+                    IosSettingsGroup(
+                        items = listOf(
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.shuffle),
+                                title = { Text(stringResource(R.string.deepwave_dj_set)) },
+                                description = { Text(stringResource(R.string.deepwave_dj_set_desc)) },
+                                onClick = { playerConnection?.service?.playDeepWaveDjSet() },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.play),
+                                title = { Text(stringResource(R.string.transition_preview)) },
+                                description = { Text(stringResource(R.string.transition_preview_desc)) },
+                                onClick = { playerConnection?.service?.previewTransition() },
+                            ),
+                        ),
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+                    val abStart = AppSettings.abLoopStartMs.longValue
+                    val abEnd = AppSettings.abLoopEndMs.longValue
+                    IosSettingsGroup(
+                        title = stringResource(R.string.ab_loop_title),
+                        items = listOf(
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.repeat),
+                                title = { Text(stringResource(R.string.ab_loop_set_start)) },
+                                description = {
+                                    Text(
+                                        if (abStart >= 0) formatLoopTime(abStart)
+                                        else stringResource(R.string.ab_loop_not_set),
+                                    )
+                                },
+                                onClick = { playerConnection?.service?.setAbLoopStart() },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.repeat),
+                                title = { Text(stringResource(R.string.ab_loop_set_end)) },
+                                description = {
+                                    Text(
+                                        if (abEnd >= 0) formatLoopTime(abEnd)
+                                        else stringResource(R.string.ab_loop_not_set),
+                                    )
+                                },
+                                onClick = { playerConnection?.service?.setAbLoopEnd() },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.repeat),
+                                title = { Text(stringResource(R.string.ab_loop_clear)) },
+                                enabled = abStart >= 0 || abEnd >= 0,
+                                onClick = { playerConnection?.service?.clearAbLoop() },
                             ),
                         ),
                     )
@@ -612,6 +705,8 @@ private fun DelayType.displayName(): String = stringResource(
 private fun CheckMark() {
     SymbolIcon(symbol = sf("checkmark"), contentDescription = null, tint = AppTheme.colorScheme.primary)
 }
+
+private fun formatLoopTime(ms: Long): String = "%d:%02d".format(ms / 60_000, (ms / 1_000) % 60)
 
 @Composable
 private fun Footnote(text: String) {
