@@ -3,7 +3,7 @@
 <!-- Upstream the reference app strings -->
 <!-- Do not add new features here -->
 <!-- Try to re-use strings here, but be careful on its usage e.g. verb vs noun -->
-<!-- "the reference app" is replaced with "Convx" -->
+<!-- "the reference app" is replaced with "DeepWave" -->
 <!-- Translators: Do not modify this file for translations, use the reference app's Weblate instead. -->
 
 <resources>
@@ -259,7 +259,7 @@
     <string name="demucs_auto_download_desc">On Wi-Fi, gets the Demucs model in the background and resumes if interrupted</string>
     <string name="stem_lab">Stem lab (debug)</string>
     <string name="stem_lab_split_now_playing">Split now playing with every separator</string>
-    <string name="stem_lab_desc">Saves each stem of “%1$s” to Music/Convx Stem Lab. Tap again to stop.</string>
+    <string name="stem_lab_desc">Saves each stem of “%1$s” to Music/DeepWave Stem Lab. Tap again to stop.</string>
     <string name="stem_lab_nothing_playing">Play a downloaded or cached song first</string>
     <string name="stem_lab_saved">Saved to %1$s</string>
     <string name="stems_storage">Stems on this device (tap to delete)</string>
@@ -589,7 +589,7 @@
     <string name="restore_failed">Failed to restore backup</string>
 
     <string name="discord_integration">Discord Integration</string>
-    <string name="discord_information">Convx uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\n\Convx will only extract your token, and everything else is stored locally.</string>
+    <string name="discord_information">DeepWave uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\n\DeepWave will only extract your token, and everything else is stored locally.</string>
     <string name="dismiss">Dismiss</string>
     <string name="options">Options</string>
     <string name="preview">Preview</string>
@@ -657,7 +657,7 @@
 
     <!-- App icon -->
     <string name="app_icon">App icon</string>
-    <string name="app_icon_desc">Pick the icon Convx shows on your home screen</string>
+    <string name="app_icon_desc">Pick the icon DeepWave shows on your home screen</string>
     <string name="app_icon_change_warning">The icon may take a few seconds to update, and some launchers drop the shortcut from your home screen until you re-add it.</string>
     <string name="app_icon_white">White</string>
     <string name="app_icon_azure">Azure</string>
@@ -688,7 +688,7 @@
     <string name="preset_imported">Preset imported</string>
     <string name="preset_import_failed">That file is not a valid preset.</string>
     <string name="preset_import_too_large">That preset is too large to import.</string>
-    <string name="preset_import_newer_version">That preset was made with a newer version of Convx.</string>
+    <string name="preset_import_newer_version">That preset was made with a newer version of DeepWave.</string>
     <string name="preset_category_colors">Colors</string>
     <string name="preset_category_layout">Layout and sizing</string>
     <string name="preset_category_font">Fonts</string>
@@ -744,7 +744,7 @@
 
     <string name="media_import_too_large">That file is too large.</string>
     <string name="media_import_unsupported">Only PNG, JPEG, WebP and SVG images are supported.</string>
-    <string name="media_import_unsafe_svg">That SVG uses features Convx will not render.</string>
+    <string name="media_import_unsafe_svg">That SVG uses features DeepWave will not render.</string>
     <string name="media_import_corrupt">That image could not be read.</string>
     <string name="media_import_too_many_pixels">That image is too big to decode safely.</string>
     <string name="media_import_io">Could not read that file.</string>
@@ -756,8 +756,8 @@
     <string name="diy_rotation">Rotation</string>
     <string name="diy_size">Size</string>
     <string name="local_permission_title">Allow access to your music</string>
-    <string name="local_permission_body">Convx needs permission to read audio files on this device so it can build your local library. Nothing leaves your phone.</string>
-    <string name="local_permission_blocked_body">Access was turned off for Convx. Open Settings, then allow Music and audio to see the music on this device.</string>
+    <string name="local_permission_body">DeepWave needs permission to read audio files on this device so it can build your local library. Nothing leaves your phone.</string>
+    <string name="local_permission_blocked_body">Access was turned off for DeepWave. Open Settings, then allow Music and audio to see the music on this device.</string>
     <string name="local_permission_allow">Allow access</string>
     <string name="local_permission_open_settings">Open Settings</string>
     <string name="local_empty_title">No music found</string>
@@ -772,6 +772,44 @@
     <string name="transition_automix_desc">Songs transition at the perfect moment, based on analysis of the tempo and beats of the music.</string>
     <string name="transition_crossfade_desc">Simple song transitions from one to the next for a set duration.</string>
     <string name="transition_off">Off</string>
+    <string name="deepwave_transition_mode">DeepWave transition mode</string>
+    <string name="deepwave_transition_mode_desc">How one song hands off to the next. AutoMix listens to tempo, beats and phrasing so transitions land on the music instead of on the clock.</string>
+    <string name="transition_mode_off_desc">Songs play one after another with their natural endings and gaps.</string>
+    <string name="transition_mode_gapless">Gapless</string>
+    <string name="transition_mode_gapless_desc">No gap between songs — for live albums, classical works and continuous mixes.</string>
+    <string name="transition_mode_automix">DeepWave AutoMix</string>
+    <string name="transition_mode_automix_desc">Automatic mixing in the style of Apple Music: beat- and phrase-aligned transitions, silence trimmed, loudness matched across the fade.</string>
+    <string name="transition_mode_dj">DJ transitions</string>
+    <string name="transition_mode_dj_desc">AutoMix plus echo tails, filter rides and reverb washes between songs.</string>
+    <string name="transition_tuning">Transition tuning</string>
+    <string name="transition_beat_sync">Beat-synced fades</string>
+    <string name="transition_beat_sync_desc">Fade lengths snap to whole beats and bars, and fades start on downbeats.</string>
+    <string name="transition_silence_trim">Trim silence</string>
+    <string name="transition_silence_trim_desc">Skip lead-in silence on the next song and end fades at the last real sound of the current one.</string>
+    <string name="transition_loudness_match">Match loudness</string>
+    <string name="transition_loudness_match_desc">Balance levels across a fade so the next song enters at the same loudness as the last one leaves.</string>
+    <string name="transition_loudness_strength_title">Loudness match strength</string>
+    <string name="transition_loudness_strength">Loudness match strength · %1$d%%</string>
+    <string name="transition_smooth_fade">Smooth fades</string>
+    <string name="transition_smooth_fade_desc">Ease the volume ride at both ends of a fade, so songs arrive and leave without an audible step.</string>
+    <string name="sleep_timer_fade">Fade out the sleep timer</string>
+    <string name="sleep_timer_fade_desc">Gently lower the volume over the last 10 seconds instead of stopping abruptly.</string>
+    <string name="fade_preset_title">Fade length</string>
+    <string name="fade_preset_short">Short</string>
+    <string name="fade_preset_short_desc">Snappy handoffs — about half the Classic length.</string>
+    <string name="fade_preset_classic">Classic</string>
+    <string name="fade_preset_classic_desc">The balanced default length for this mode.</string>
+    <string name="fade_preset_long">Long</string>
+    <string name="fade_preset_long_desc">Slow, blended transitions — AutoMix stretches toward phrase-length mixes.</string>
+    <string name="deepwave_dj_set">DeepWave DJ set</string>
+    <string name="deepwave_dj_set_desc">Builds a seamless set from your library — every song sequenced to mix into the next by tempo, key and energy — and plays it.</string>
+    <string name="transition_preview">Preview transition</string>
+    <string name="transition_preview_desc">Jumps to just before the next handoff so you can hear this transition right away.</string>
+    <string name="ab_loop_title">A–B loop</string>
+    <string name="ab_loop_set_start">Set loop start (A)</string>
+    <string name="ab_loop_set_end">Set loop end (B)</string>
+    <string name="ab_loop_clear">Clear A–B loop</string>
+    <string name="ab_loop_not_set">Not set</string>
     <string name="no_playlists">No Playlists</string>
     <string name="playlist_load_failed">Couldn?t load this playlist.</string>
     <string name="lyrics_centered_scroll_description">Smooth centered scrolling, with word animation when timing is available</string>

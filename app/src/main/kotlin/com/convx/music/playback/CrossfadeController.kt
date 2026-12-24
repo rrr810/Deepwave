@@ -20,6 +20,7 @@ import com.convx.music.playback.smart.TransitionPlan
 import com.convx.music.playback.smart.TransitionStyle
 import com.convx.music.playback.smart.TransitionTrackInfo
 import com.convx.music.playback.smart.planTransition
+import com.convx.music.playback.deepwave.DeepWaveTransitionPlanner
 import com.convx.music.playback.audio.DjMixTier
 import com.convx.music.playback.audio.DjFilterAudioProcessor
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,12 @@ class CrossfadeController(
 
     private var incomingPlaybackRate: Double = 1.0
     private var lastTempoUpdateAt = 0L
+
+    // DeepWave transition shaping for the active fade: gain-ride curve plus
+    // the loudness-balancing pair (both <= 1, applied over the envelope).
+    private var activeCurve = DeepFadeCurve.EQUAL_POWER
+    private var fadeIncomingGain = 1f
+    private var fadeOutgoingGain = 1f
 
     private val transitionFilters = object : TransitionFilters {
         override fun incoming(lowPassHz: Float, highPassHz: Float) {
@@ -258,13 +265,49 @@ class CrossfadeController(
         }
 
         if (configuredFadeMs() <= 0L) return
-        val fade = fadeFor(duration)
-        if (fade <= 0L) return
 
-        val remaining = duration - player.currentPosition
-        if (remaining > fade + ARM_LEAD_MS) return
+        // DeepWave standard path: the planner beat-quantizes the fade when
+        // tempo evidence exists, anchors it to analyzed content end (not
+        // file end), cues the incoming track past its lead-in silence and
+        // loudness-matches the overlap. With no analysis at all it degrades
+        // to the user's timed fade — never to dead air.
+        val nextIndex = player.nextMediaItemIndex
+        if (nextIndex == C.INDEX_UNSET) return
+        val currentItem = player.currentMediaItem ?: return
+        val nextItem = player.getMediaItemAt(nextIndex)
+        val deepSettings = AppSettings.deepWaveSettings()
+        // analysisFor()/requestAnalysis() are deduped and cached inside the
+        // analyzer, and stored analyses are restored on demand — asking here
+        // is how beat-synced fades get their evidence on tracks that were
+        // never part of an AutoMix session.
+        if (deepSettings.beatSync || deepSettings.silenceTrim || deepSettings.loudnessMatch) {
+            requestAnalysis(currentItem, duration)
+            requestAnalysis(nextItem, nextItemDurationMs(nextIndex, nextItem))
+        }
+        val deepPlan = DeepWaveTransitionPlanner.plan(
+            current = analysisFor(currentItem),
+            next = analysisFor(nextItem),
+            currentDurationMs = duration,
+            nextDurationMs = nextItemDurationMs(nextIndex, nextItem),
+            settings = deepSettings,
+            currentTrack = currentItem.toTransitionInfo(duration),
+            nextTrack = nextItem.toTransitionInfo(nextItemDurationMs(nextIndex, nextItem)),
+            albumSequential = !player.shuffleModeEnabled && nextIndex == player.currentMediaItemIndex + 1,
+        )
+        if (!deepPlan.isTransition) return
 
-        begin(fade, endMs = duration, smart = false)
+        val remaining = deepPlan.transitionStartMs - player.currentPosition
+        if (remaining > ARM_LEAD_MS) return
+
+        begin(
+            deepPlan.fadeMs,
+            endMs = deepPlan.transitionEndMs,
+            smart = false,
+            cueTimeMs = deepPlan.incomingCueMs,
+            curve = deepPlan.curve,
+            incomingGain = deepPlan.incomingGain,
+            outgoingGain = deepPlan.outgoingGain,
+        )
     }
 
     private fun considerSmartTransition(duration: Long) {
@@ -324,12 +367,19 @@ class CrossfadeController(
         val remaining = transitionStartMs - player.currentPosition
         if (remaining > ARM_LEAD_MS) return
 
+        // Timing/style come from the smart planner; the DeepWave layer adds
+        // the smootherstep gain ride and loudness balancing across the overlap.
+        val deepSettings = AppSettings.deepWaveSettings()
+        val deepGains = DeepWaveTransitionPlanner.loudnessGains(currentAnalysis, nextAnalysis, deepSettings)
         begin(
             fade,
             endMs = (plan.transitionEnd * 1000).roundToLong(),
             smart = true,
             cueTimeMs = (plan.incomingCueTime * 1000).roundToLong(),
             playbackRate = plan.incomingPlaybackRate,
+            curve = if (deepSettings.smoothFade) DeepFadeCurve.SMOOTHERSTEP else DeepFadeCurve.EQUAL_POWER,
+            incomingGain = deepGains.incoming,
+            outgoingGain = deepGains.outgoing,
             renderStyle = Render(
                 style = plan.transitionStyle,
                 bassSwap = plan.bassSwap,
@@ -418,6 +468,9 @@ class CrossfadeController(
         smart: Boolean,
         cueTimeMs: Long = 0L,
         playbackRate: Double = 1.0,
+        curve: DeepFadeCurve = DeepFadeCurve.EQUAL_POWER,
+        incomingGain: Float = 1f,
+        outgoingGain: Float = 1f,
         renderStyle: Render = Render(),
     ): Boolean {
         endTail()
@@ -442,6 +495,9 @@ class CrossfadeController(
             ?.incomingSpeedAdjustment?.toDouble() ?: playbackRate
         incomingPlaybackRate = requestedRate.takeIf { it.isFinite() && it in 0.94..1.06 } ?: 1.0
         lastTempoUpdateAt = 0L
+        activeCurve = curve
+        fadeIncomingGain = incomingGain.coerceIn(0f, 1f)
+        fadeOutgoingGain = outgoingGain.coerceIn(0f, 1f)
         render = renderStyle
         armDeadline = SystemClock.elapsedRealtime() + ARM_TIMEOUT_MS
         handedOff = false
@@ -539,8 +595,12 @@ class CrossfadeController(
         val elapsedMs = (incomingPlayer.currentPosition - incomingCueTimeMs).coerceAtLeast(0L)
         val fadeProgress = CrossfadeEnvelope.progress(elapsedMs, fadeDurationMs)
 
-        incomingPlayer.volume = riseGain(fadeProgress)
-        outgoingPlayer.volume = if (djEngine?.holdsTail == true) 1f else fallGain(fadeProgress)
+        incomingPlayer.volume = (riseGain(fadeProgress, activeCurve) * fadeIncomingGain).coerceIn(0f, 1f)
+        outgoingPlayer.volume = if (djEngine?.holdsTail == true) {
+            1f
+        } else {
+            (fallGain(fadeProgress, activeCurve) * fadeOutgoingGain).coerceIn(0f, 1f)
+        }
         rideFilters(fadeProgress)
         djEngine?.driveTransitionEffects(outgoingPlayer, incomingPlayer, fadeProgress)
         recoverTempo(incomingPlayer, fadeProgress)
@@ -579,7 +639,7 @@ class CrossfadeController(
         }
         val progress = (SystemClock.elapsedRealtime() - bailStartedAt).toFloat() / BAIL_MS
         if (progress < 1f) {
-            out.volume = bailFromGain * fallGain(progress)
+            out.volume = bailFromGain * fallGain(progress, activeCurve)
             return
         }
         finish()
@@ -629,6 +689,9 @@ class CrossfadeController(
         queuedItemCount = 0
         incomingCueTimeMs = 0L
         incomingPlaybackRate = 1.0
+        activeCurve = DeepFadeCurve.EQUAL_POWER
+        fadeIncomingGain = 1f
+        fadeOutgoingGain = 1f
         djEngine?.clearActivePlan()
         phase = Phase.IDLE
     }
@@ -647,13 +710,9 @@ class CrossfadeController(
 
     private fun configuredFadeMs(): Long = (AppSettings.crossfadeSeconds.value * 1000f).toLong()
 
-    private fun fadeFor(duration: Long): Long {
-        val configured = configuredFadeMs()
-        val outgoingDuration = duration.takeUnless { it == C.TIME_UNSET }
-            ?.takeIf { it > 0L }
-            ?: 0L
-        return CrossfadeEnvelope.durationMs(configured, outgoingDuration)
-    }
+    // The old fixed-length fadeFor() sizing is superseded by
+    // DeepWaveTransitionPlanner, which accounts for tempo, content end and
+    // incoming lead-in silence instead of just file duration.
 
     private fun rideFilters(progress: Float) {
         when (render.style) {
@@ -744,12 +803,14 @@ class CrossfadeController(
             incomingPlaybackRate != 1.0
         )
 
-    private fun riseGain(progress: Float): Float = CrossfadeEnvelope.incomingGain(progress)
+    private fun riseGain(progress: Float, curve: DeepFadeCurve): Float =
+        CrossfadeEnvelope.incomingGain(progress, curve)
 
-    private fun fallGain(progress: Float): Float = CrossfadeEnvelope.outgoingGain(progress)
+    private fun fallGain(progress: Float, curve: DeepFadeCurve): Float =
+        CrossfadeEnvelope.outgoingGain(progress, curve)
 
     private companion object {
-        const val TAG = "ConvxCrossfade"
+        const val TAG = "DeepWaveCrossfade"
 
         const val DEFAULT_SMART_FALLBACK_SECONDS = 6.0
 

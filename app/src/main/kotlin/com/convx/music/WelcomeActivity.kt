@@ -532,7 +532,7 @@ fun WelcomePagerScreen(onFinished: () -> Unit) {
                                 SymbolIcon(symbol = sf("chevron.right"), contentDescription = null, tint = AppTheme.colorScheme.onSurfaceVariant)
                             },
                             onClick = {
-                                uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator/Convx")
+                                uriHandler.safeOpenUri(context, "https://github.com/rrr810/Deepwave")
                             }
                         )
 

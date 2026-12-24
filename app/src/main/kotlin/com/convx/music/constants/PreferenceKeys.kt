@@ -260,7 +260,7 @@ val AudioNormalizationKey = booleanPreferencesKey("audioNormalization")
 val AutoLoadMoreKey = booleanPreferencesKey("autoLoadMore")
 val DisableLoadMoreWhenRepeatAllKey = booleanPreferencesKey("disableLoadMoreWhenRepeatAll")
 val AutoDownloadOnLikeKey = booleanPreferencesKey("autoDownloadOnLike")
-/** Copy finished downloads into Music/Convx as real .m4a files (Android 10+). */
+/** Copy finished downloads into Music/DeepWave as real .m4a files (Android 10+). */
 val SaveDownloadsToMusicFolderKey = booleanPreferencesKey("saveDownloadsToMusicFolder")
 val SimilarContent = booleanPreferencesKey("similarContent")
 val AutoSkipNextOnErrorKey = booleanPreferencesKey("autoSkipNextOnError")
@@ -271,6 +271,26 @@ val AskBeforeReplacingQueueKey = booleanPreferencesKey("askBeforeReplacingQueue"
 val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
 val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
+
+/** DeepWave transition mode name ([com.convx.music.playback.deepwave.DeepWaveTransitionMode]).
+ *  Absent on pre-DeepWave installs: the service then derives the mode from the
+ *  legacy toggles above ([CrossfadeEnabledKey] / AutoDjMixing / CreativeTransitions),
+ *  so existing users keep exactly the behaviour they had configured. */
+val DeepWaveTransitionModeKey = stringPreferencesKey("deepWaveTransitionMode")
+/** Size beat-synced fades in whole beats/bars and start them on downbeats. */
+val TransitionBeatSyncKey = booleanPreferencesKey("transitionBeatSync")
+/** Cue incoming tracks past leading silence; anchor fades to analyzed content end. */
+val TransitionSilenceTrimKey = booleanPreferencesKey("transitionSilenceTrim")
+/** Balance loudness across the overlap so the incoming track enters at the outgoing level. */
+val TransitionLoudnessMatchKey = booleanPreferencesKey("transitionLoudnessMatch")
+/** Fraction (0..1) of the measured loudness difference to correct during a fade. */
+val TransitionLoudnessStrengthKey = floatPreferencesKey("transitionLoudnessStrength")
+/** Smootherstep gain ride (no audible onset/cut-off edge) instead of linear equal power. */
+val TransitionSmoothFadeKey = booleanPreferencesKey("transitionSmoothFade")
+/** DeepWave fade-length preset name ([com.convx.music.playback.deepwave.DeepFadePreset]). */
+val DeepWaveFadePresetKey = stringPreferencesKey("deepWaveFadePreset")
+/** Fade the last 10 seconds out gently when a timed sleep timer expires. */
+val SleepTimerFadeKey = booleanPreferencesKey("sleepTimerFade")
 
 val MaxImageCacheSizeKey = intPreferencesKey("maxImageCacheSize")
 val MaxSongCacheSizeKey = intPreferencesKey("maxSongCacheSize")

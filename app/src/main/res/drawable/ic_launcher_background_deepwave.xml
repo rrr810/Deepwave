@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DeepWave launcher background: deep navy wash with soft wave glows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#06121F"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#1A22D3EE"
+        android:pathData="M92,6 a16,16 0 1,1 -0.01,0 Z" />
+    <path
+        android:fillColor="#143B82F6"
+        android:pathData="M10,102 a20,20 0 1,1 -0.01,0 Z" />
+    <path
+        android:fillColor="#0D2E4F"
+        android:pathData="M0,84 C30,70 55,96 82,84 C95,78 104,84 108,82 L108,108 L0,108 Z" />
+</vector>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepWave by VirrTech — Web Player</title>
+<meta name="description" content="DeepWave on the web: your own music files, played with Apple-Music-style seamless transitions, fade presets and DJ-set ordering. Android app, desktop PWA and web player — one DeepWave everywhere." />
+<meta name="theme-color" content="#06121F" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+  <!-- ===================== Sidebar (Spotify-Web style) ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="6"  y="20" width="6" height="14" rx="3" fill="#7DD3FC"/>
+        <rect x="15" y="10" width="6" height="28" rx="3" fill="#22D3EE"/>
+        <rect x="24" y="16" width="6" height="20" rx="3" fill="#38BDF8"/>
+        <rect x="33" y="6"  width="6" height="34" rx="3" fill="#3B82F6"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">DeepWave</span>
+        <span class="brand-sub">by VirrTech</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+      <a href="#home" class="nav-item">🏠 &nbsp;Home</a>
+      <a href="#player" class="nav-item">▶ &nbsp;Web Player</a>
+      <a href="#transitions" class="nav-item">🌊 &nbsp;Song Transitions</a>
+      <a href="#platforms" class="nav-item">📱 &nbsp;Platforms</a>
+      <a href="#about" class="nav-item">ⓘ &nbsp;About</a>
+    </nav>
+
+    <div class="side-section">
+      <div class="side-title">Your Library <span id="sideCount" class="badge">0</span></div>
+      <button id="sideAddBtn" class="side-btn" type="button">＋ Add music files</button>
+      <button id="sideDjBtn" class="side-btn accent" type="button">✨ DeepWave DJ Set</button>
+      <p class="side-note">Files stay on your device. Your playlist is remembered in this browser.</p>
+    </div>
+
+    <div class="side-section">
+      <div class="side-title">DeepWave everywhere</div>
+      <ul class="platform-list">
+        <li><span>📱 Android app</span><a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">APK ↓</a></li>
+        <li><span>🌐 Web player</span><span class="here">You’re here</span></li>
+        <li><span>🖥️ Desktop app</span><button id="sideInstallBtn" class="mini-btn" type="button">Install</button></li>
+      </ul>
+    </div>
+
+    <div class="side-foot">DeepWave by <strong>VirrTech</strong><br/>No account · No cloud · Your files</div>
+  </aside>
+
+  <!-- ===================== Main ===================== -->
+  <main class="main">
+    <section id="home" class="hero">
+      <div class="hero-copy">
+        <span class="pill">Web · Desktop · Android — one DeepWave</span>
+        <h1>Your music,<br/>flowing without seams.</h1>
+        <p>DeepWave’s web player, with the same Apple-Music-style song-to-song
+           transitions as the Android app: beat-snapped fades, Short / Classic / Long
+           presets, gapless album play-through and a DJ set that orders your queue
+           like a DJ would. Drop in your own MP3s and hear it.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#player">▶ Open web player</a>
+          <a class="btn ghost" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">⬇ Get the Android APK</a>
+          <button id="heroInstallBtn" class="btn ghost" type="button">🖥️ Install desktop app</button>
+        </div>
+        <ul class="hero-points">
+          <li>✓ Seamless transitions, tuned like Apple Music AutoMix</li>
+          <li>✓ DJ Set ordering on your whole playlist</li>
+          <li>✓ Works offline once loaded — your files never leave the device</li>
+        </ul>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <div class="hc-title">Now playing — DeepWave AutoMix</div>
+        <div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="hc-track"><strong>Midnight Drive</strong><span> → Neon Coast</span></div>
+        <div class="hc-bar"><i style="width:72%"></i></div>
+        <div class="hc-chips">
+          <span class="chip">Classic preset</span><span class="chip">6.0s fade</span><span class="chip">Beat-snapped</span>
+        </div>
+        <div class="hc-note">Transition plan: smootherstep curve · whole-beat fade · no dead air</div>
+      </div>
+    </section>
+
+    <section id="platforms" class="panel">
+      <h2>DeepWave on every platform</h2>
+      <p class="muted">Like Spotify’s app / desktop / web trio — same player, same transitions, everywhere.</p>
+      <div class="platform-grid">
+        <article class="platform-card">
+          <div class="pc-icon">📱</div>
+          <h3>Android app</h3>
+          <p>The full DeepWave: local library scanning, on-device analysis (BPM, key, energy), smart AutoMix &amp; DJ layers, A–B loop, sleep-timer fade.</p>
+          <a class="btn primary small" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Download APK</a>
+        </article>
+        <article class="platform-card current">
+          <div class="pc-icon">🌐</div>
+          <h3>Web player</h3>
+          <p>You’re here. Plays the files you drop in — drag MP3/FLAC/WAV/OGG anywhere — with DeepWave transitions and DJ-set ordering, right in the browser.</p>
+          <a class="btn primary small" href="#player">Open player</a>
+        </article>
+        <article class="platform-card">
+          <div class="pc-icon">🖥️</div>
+          <h3>Desktop app</h3>
+          <p>Install this web player as a desktop app (PWA): its own window, dock/taskbar icon, works offline. Chrome or Edge → Install button.</p>
+          <button id="cardInstallBtn" class="btn primary small" type="button">Install DeepWave</button>
+        </article>
+      </div>
+    </section>
+
+    <section id="player" class="panel">
+      <div class="panel-head">
+        <h2>Web Player</h2>
+        <span id="trackCount" class="muted">0 tracks</span>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add audio files">
+        <div class="dz-icon">🌊</div>
+        <div class="dz-title">Drop your music here — or click to browse</div>
+        <div class="dz-sub">MP3 · FLAC · WAV · OGG · M4A — whole folders work too. Files are played locally and remembered in this browser (IndexedDB).</div>
+        <div class="dz-actions">
+          <button id="browseBtn" class="btn primary small" type="button">Browse files</button>
+          <button id="folderBtn" class="btn ghost small" type="button">Add folder</button>
+          <button id="demoBtn" class="btn ghost small" type="button">▶ Load demo tones</button>
+        </div>
+      </div>
+      <input id="fileInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" multiple hidden />
+      <input id="folderInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" webkitdirectory multiple hidden />
+
+      <div class="player-tools">
+        <button id="djSetBtn" class="btn accent small" type="button" disabled>✨ DeepWave DJ Set — order my queue</button>
+        <button id="clearBtn" class="btn ghost small danger" type="button" disabled>Clear library</button>
+        <span class="muted small-note">DJ Set orders by tempo closeness, key harmony and artist spacing — the same greedy planner logic as Android.</span>
+      </div>
+
+      <table class="track-table">
+        <thead>
+          <tr><th class="c-num">#</th><th>Title</th><th>Album</th><th>BPM</th><th>Key</th><th class="c-time">Time</th><th class="c-act"></th></tr>
+        </thead>
+        <tbody id="trackList">
+          <tr id="emptyRow"><td colspan="7" class="empty">No tracks yet — drop some audio files above, or load the demo tones to hear a transition instantly.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="transitions" class="panel">
+      <h2>Song Transitions</h2>
+      <p class="muted">The same settings as DeepWave Android. The planner ports the Android rules:
+        beat-quantized fades when a BPM tag is present, a capped fade for unanalysed files,
+        and a 120&nbsp;ms micro-fade for gapless album play-through.</p>
+
+      <div class="settings-grid">
+        <label class="field">
+          <span>Transition mode</span>
+          <select id="modeSel">
+            <option value="OFF">Off — hard cuts</option>
+            <option value="GAPLESS">Gapless — 120 ms micro-fade</option>
+            <option value="CROSSFADE">Crossfade — timed fade</option>
+            <option value="AUTOMIX" selected>AutoMix — beat-snapped (recommended)</option>
+            <option value="DJ">DJ — AutoMix + longer blends</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span>Fade preset</span>
+          <div class="segmented" role="radiogroup" aria-label="Fade preset">
+            <label><input type="radio" name="preset" value="SHORT" /> <span>Short</span></label>
+            <label><input type="radio" name="preset" value="CLASSIC" checked /> <span>Classic</span></label>
+            <label><input type="radio" name="preset" value="LONG" /> <span>Long</span></label>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Base fade length — <strong id="fadeValue">6.0s</strong></span>
+          <input id="fadeRange" type="range" min="1" max="12" step="0.5" value="6" />
+        </label>
+
+        <div class="field toggles">
+          <label><input id="beatSyncToggle" type="checkbox" checked /> Beat sync <small>(snap fades to whole beats when BPM is tagged)</small></label>
+          <label><input id="smoothToggle" type="checkbox" checked /> Smooth fade <small>(smootherstep curve instead of equal-power)</small></label>
+        </div>
+      </div>
+
+      <div class="transition-row">
+        <button id="previewBtn" class="btn ghost small" type="button" disabled>▶ Preview next transition</button>
+        <p id="planReadout" class="plan-readout">Play a track with a next-up song and the live DeepWave transition plan appears here.</p>
+      </div>
+      <p class="muted small-note">Web v1 note: DJ echo/filter layers and on-device tempo/key *analysis* are Android-only for now — on web, beat sync uses BPM/key tags embedded in your files (most DJ tracks carry them). Everything else follows the Android planner.</p>
+    </section>
+
+    <section id="about" class="panel">
+      <h2>How DeepWave Web works</h2>
+      <div class="about-grid">
+        <div><h3>🌊 Two-deck engine</h3><p>Two audio decks, like the Android engine: the next track cues up during the fade and the hand-over follows the planned curve — equal-power or smootherstep — with no gap and no click.</p></div>
+        <div><h3>🧠 Ported planner</h3><p>The web planner is a direct port of Android’s <code>DeepWaveTransitionPlanner</code>: preset scaling (0.55× / 1.0× / 1.6×), whole-beat fades between 4–32 beats, short-track protection and the unanalysed-file fade cap.</p></div>
+        <div><h3>🔒 Private by design</h3><p>No account, no uploads, no tracking. Your files are read locally and stored in this browser’s IndexedDB so your library is still here next visit. Clear them any time with “Clear library”.</p></div>
+      </div>
+      <p class="muted small-note">Honest limits vs. the Android app: browsers can’t scan a device library (you pick files), playback pauses when the tab is fully closed, and File System folder access is Chromium-only — file picking works everywhere. A licensed streaming catalogue like Spotify’s isn’t included; DeepWave plays <em>your</em> music.</p>
+      <p class="muted small-note">DeepWave is a VirrTech fork of Convx (GPL-3.0). See the repository README for credits and licences.</p>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== Now-playing bar ===================== -->
+<footer class="playerbar">
+  <div class="np-meta">
+    <div id="npTile" class="np-tile">🌊</div>
+    <div class="np-text">
+      <div id="npTitle" class="np-title">Nothing playing</div>
+      <div id="npArtist" class="np-artist">Drop in some music to start</div>
+    </div>
+  </div>
+
+  <div class="np-center">
+    <div class="np-controls">
+      <button id="shuffleBtn" class="ctrl" type="button" aria-label="Shuffle" title="Shuffle">🔀</button>
+      <button id="prevBtn" class="ctrl" type="button" aria-label="Previous">⏮</button>
+      <button id="playBtn" class="ctrl play" type="button" aria-label="Play or pause">▶</button>
+      <button id="nextBtn" class="ctrl" type="button" aria-label="Next">⏭</button>
+      <button id="repeatBtn" class="ctrl" type="button" aria-label="Repeat" title="Repeat: off">🔁</button>
+    </div>
+    <div class="np-progress">
+      <span id="curTime">0:00</span>
+      <input id="seekRange" type="range" min="0" max="1000" value="0" aria-label="Seek" />
+      <span id="durTime">0:00</span>
+    </div>
+  </div>
+
+  <div class="np-right">
+    <span id="modeChip" class="chip">AutoMix</span>
+    <label class="vol">🔊 <input id="volumeRange" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
+  </div>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+</body>
+</html>
