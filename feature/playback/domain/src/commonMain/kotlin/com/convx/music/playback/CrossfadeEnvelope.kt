@@ -110,7 +110,7 @@ object CrossfadeEnvelope {
         val plain = durationMs(requestedMs, outgoingDurationMs)
         if (!bpm.isFinite() || bpm <= 0.0 || plain <= 0L) return plain
         val beatMs = 60_000.0 / bpm
-        val requestedBeats = (plain / beatMs).toDouble()
+        val requestedBeats = plain / beatMs
         val phrase = beatsPerPhrase.coerceAtLeast(1)
         val snappedBeats = (kotlin.math.round(requestedBeats / phrase) * phrase)
             .toInt()
@@ -130,11 +130,8 @@ object CrossfadeEnvelope {
     fun dbToLinear(db: Double): Double {
         if (!db.isFinite()) return 1.0
         val clamped = db.coerceIn(-24.0, 24.0)
-        return 10.0.pow10(clamped / 20.0)
+        return 10.0.pow(clamped / 20.0)
     }
-
-    /** Linear amplitude multiplier [dbToLinear] needs a power-of-ten helper on every platform. */
-    private fun Double.pow10(exponent: Double): Double = kotlin.math.exp(exponent * ln(10.0))
 
     private fun safeProgress(progress: Float): Float =
         if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
