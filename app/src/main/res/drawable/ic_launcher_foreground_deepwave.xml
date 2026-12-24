@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DeepWave launcher glyph: three layered sound-wave bands.
+     Content sits inside the adaptive-icon safe zone (center 66dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#7DD3FC"
+        android:pathData="M26,42 C38,35 50,49 62,42 C71,37 77,45 82,42 L82,48 C77,51 71,43 62,48 C50,55 38,41 26,48 Z" />
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M26,54 C38,61 50,47 62,54 C71,59 77,51 82,54 L82,60 C77,57 71,65 62,60 C50,53 38,67 26,60 Z" />
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M26,66 C38,59 50,73 62,66 C71,61 77,69 82,66 L82,72 C77,75 71,67 62,72 C50,79 38,65 26,72 Z" />
+</vector>

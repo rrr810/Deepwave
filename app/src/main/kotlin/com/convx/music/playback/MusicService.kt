@@ -119,7 +119,15 @@ import com.convx.music.constants.DjReverbTypeKey
 import com.convx.music.constants.DjDelayTypeKey
 import com.convx.music.constants.CrossfadeDurationKey
 import com.convx.music.constants.CrossfadeEnabledKey
+import com.convx.music.constants.DeepWaveTransitionModeKey
 import com.convx.music.constants.DisableLoadMoreWhenRepeatAllKey
+import com.convx.music.constants.SleepTimerFadeKey
+import com.convx.music.constants.TransitionBeatSyncKey
+import com.convx.music.constants.TransitionLoudnessMatchKey
+import com.convx.music.constants.TransitionLoudnessStrengthKey
+import com.convx.music.constants.TransitionSilenceTrimKey
+import com.convx.music.constants.TransitionSmoothFadeKey
+import com.convx.music.playback.deepwave.DeepWaveTransitionMode
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -309,6 +317,9 @@ private val OutputPriority = listOf(
 )
 private const val INSTANT_SILENCE_SKIP_STEP_MS = 15_000L
 private const val DEFAULT_CROSSFADE_SECONDS = 5f
+
+/** Gapless mode rides the crossfade machinery on a click-suppression micro-fade. */
+private const val GAPLESS_MICROFADE_SECONDS = 0.12f
 private const val INSTANT_SILENCE_SKIP_SETTLE_MS = 350L
 
 // Throttle repeated writes triggered by frequent playback-stat reports.
@@ -722,9 +733,10 @@ class MusicService :
                 cachedAutoLoadMore = prefs[AutoLoadMoreKey] ?: true
                 cachedDisableLoadMoreWhenRepeatAll = prefs[DisableLoadMoreWhenRepeatAllKey] ?: false
                 cachedPersistentQueue = prefs[PersistentQueueKey] ?: true
+                cachedSleepTimerFade = prefs[SleepTimerFadeKey] ?: true
             }
         }
-        sleepTimer = SleepTimer(scope, player)
+        sleepTimer = SleepTimer(scope, player, fadeOutEnabled = { cachedSleepTimerFade })
         player.addListener(sleepTimer)
 
         playerInitialized.value = true
@@ -1100,25 +1112,68 @@ class MusicService :
         val creative: Boolean,
         val reverb: ReverbType,
         val delay: DelayType,
+        val mode: DeepWaveTransitionMode,
+        val beatSync: Boolean,
+        val silenceTrim: Boolean,
+        val loudnessMatch: Boolean,
+        val loudnessStrength: Float,
+        val smoothFade: Boolean,
     )
 
     private fun observeTransitionPreferences() {
         dataStore.data.map { prefs ->
-            val enabled = (prefs[CrossfadeEnabledKey] ?: false) && !(prefs[BitPerfectKey] ?: false)
-            val autoMix = enabled && (prefs[AutoDjMixingEnabledKey] ?: false)
+            val bitPerfect = prefs[BitPerfectKey] ?: false
+            val legacyEnabled = (prefs[CrossfadeEnabledKey] ?: false) && !bitPerfect
+            val legacyAutoMix = legacyEnabled && (prefs[AutoDjMixingEnabledKey] ?: false)
+            val legacyCreative = legacyAutoMix && (prefs[CreativeTransitionsEnabledKey] ?: false)
+            // The DeepWave mode pref wins when present; pre-DeepWave installs
+            // (mode never stored) derive it from the legacy toggles so their
+            // configured behaviour is preserved exactly.
+            val storedMode = prefs[DeepWaveTransitionModeKey]
+                ?.let { runCatching { DeepWaveTransitionMode.valueOf(it) }.getOrNull() }
+            val derivedMode = when {
+                bitPerfect -> DeepWaveTransitionMode.OFF
+                legacyCreative -> DeepWaveTransitionMode.DJ
+                legacyAutoMix -> DeepWaveTransitionMode.AUTOMIX
+                legacyEnabled -> DeepWaveTransitionMode.CROSSFADE
+                else -> DeepWaveTransitionMode.OFF
+            }
+            val mode = if (bitPerfect) DeepWaveTransitionMode.OFF else (storedMode ?: derivedMode)
+            val enabled = mode != DeepWaveTransitionMode.OFF && !bitPerfect
+            val autoMix = enabled && (mode == DeepWaveTransitionMode.AUTOMIX || mode == DeepWaveTransitionMode.DJ)
             val seconds = (prefs[CrossfadeDurationKey] ?: DEFAULT_CROSSFADE_SECONDS)
                 .takeIf { it.isFinite() } ?: DEFAULT_CROSSFADE_SECONDS
             TransitionPreferences(
                 enabled = enabled,
-                durationSeconds = seconds.coerceIn(1f, 12f),
+                // Gapless rides on a 120 ms micro-fade so the controller's
+                // machinery (and its click protection) still applies.
+                durationSeconds = if (mode == DeepWaveTransitionMode.GAPLESS && enabled) {
+                    GAPLESS_MICROFADE_SECONDS
+                } else {
+                    seconds.coerceIn(1f, 12f)
+                },
                 autoMix = autoMix,
-                creative = autoMix && (prefs[CreativeTransitionsEnabledKey] ?: false),
+                creative = autoMix && (mode == DeepWaveTransitionMode.DJ ||
+                    (storedMode == null && legacyCreative)),
                 reverb = prefs[DjReverbTypeKey].toEnum(ReverbType.AUTO),
                 delay = prefs[DjDelayTypeKey].toEnum(DelayType.AUTO),
+                mode = mode,
+                beatSync = prefs[TransitionBeatSyncKey] ?: true,
+                silenceTrim = prefs[TransitionSilenceTrimKey] ?: true,
+                loudnessMatch = prefs[TransitionLoudnessMatchKey] ?: true,
+                loudnessStrength = ((prefs[TransitionLoudnessStrengthKey] ?: 0.7f).takeIf { it.isFinite() } ?: 0.7f)
+                    .coerceIn(0f, 1f),
+                smoothFade = prefs[TransitionSmoothFadeKey] ?: true,
             )
         }.distinctUntilChanged().collect(scope) { preferences ->
             AppSettings.crossfadeSeconds.floatValue = if (preferences.enabled) preferences.durationSeconds else 0f
             AppSettings.smartFadeEnabled.value = preferences.autoMix
+            AppSettings.transitionMode.value = preferences.mode
+            AppSettings.beatSyncTransitions.value = preferences.beatSync
+            AppSettings.silenceTrimTransitions.value = preferences.silenceTrim
+            AppSettings.loudnessMatchTransitions.value = preferences.loudnessMatch
+            AppSettings.loudnessMatchStrength.floatValue = preferences.loudnessStrength
+            AppSettings.smoothFadeTransitions.value = preferences.smoothFade
             if (!preferences.autoMix) trackAnalyzer?.cancelPending()
             djEngine.enabled = preferences.autoMix
             djEngine.creativeEnabled = preferences.creative
@@ -2625,6 +2680,7 @@ class MusicService :
     @Volatile private var cachedAutoLoadMore = true
     @Volatile private var cachedDisableLoadMoreWhenRepeatAll = false
     @Volatile private var cachedPersistentQueue = true
+    @Volatile private var cachedSleepTimerFade = true
 
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,

@@ -34,7 +34,15 @@ import com.convx.music.constants.CreativeTransitionsEnabledKey
 import com.convx.music.constants.CrossfadeDurationKey
 import com.convx.music.constants.CrossfadeEnabledKey
 import com.convx.music.constants.BitPerfectKey
+import com.convx.music.constants.DeepWaveTransitionModeKey
 import com.convx.music.constants.DjReverbTypeKey
+import com.convx.music.constants.SleepTimerFadeKey
+import com.convx.music.constants.TransitionBeatSyncKey
+import com.convx.music.constants.TransitionLoudnessMatchKey
+import com.convx.music.constants.TransitionLoudnessStrengthKey
+import com.convx.music.constants.TransitionSilenceTrimKey
+import com.convx.music.constants.TransitionSmoothFadeKey
+import com.convx.music.playback.deepwave.DeepWaveTransitionMode
 import com.convx.music.constants.DjDelayTypeKey
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.convx.music.playback.dj.LibraryAnalysis
@@ -78,6 +86,29 @@ fun SongTransitionsScreen(navController: NavController) {
     val (bitPerfect) = rememberPreference(BitPerfectKey, false)
     val (reverb, onReverbChange) = rememberEnumPreference(DjReverbTypeKey, ReverbType.AUTO)
     val (delay, onDelayChange) = rememberEnumPreference(DjDelayTypeKey, DelayType.AUTO)
+    // DeepWave transition mode + tuning. The stored mode wins; until it is
+    // first written, the mode is derived from the legacy toggles above so an
+    // existing install shows exactly the behaviour it already had.
+    val (storedModeName, onStoredModeNameChange) = rememberPreference(DeepWaveTransitionModeKey, defaultValue = "")
+    val (beatSync, onBeatSyncChange) = rememberPreference(TransitionBeatSyncKey, defaultValue = true)
+    val (silenceTrim, onSilenceTrimChange) = rememberPreference(TransitionSilenceTrimKey, defaultValue = true)
+    val (loudnessMatch, onLoudnessMatchChange) = rememberPreference(TransitionLoudnessMatchKey, defaultValue = true)
+    val (loudnessStrength, onLoudnessStrengthChange) = rememberPreference(TransitionLoudnessStrengthKey, defaultValue = 0.7f)
+    val (smoothFade, onSmoothFadeChange) = rememberPreference(TransitionSmoothFadeKey, defaultValue = true)
+    val (sleepTimerFade, onSleepTimerFadeChange) = rememberPreference(SleepTimerFadeKey, defaultValue = true)
+    val currentMode = DeepWaveTransitionMode.entries.firstOrNull { it.name == storedModeName } ?: when {
+        !enabled -> DeepWaveTransitionMode.OFF
+        autoMix && creative -> DeepWaveTransitionMode.DJ
+        autoMix -> DeepWaveTransitionMode.AUTOMIX
+        else -> DeepWaveTransitionMode.CROSSFADE
+    }
+
+    fun selectMode(mode: DeepWaveTransitionMode) {
+        onStoredModeNameChange(mode.name)
+        onEnabledChange(mode != DeepWaveTransitionMode.OFF)
+        onAutoMixChange(mode == DeepWaveTransitionMode.AUTOMIX || mode == DeepWaveTransitionMode.DJ)
+        onCreativeChange(mode == DeepWaveTransitionMode.DJ)
+    }
     var showReverbDialog by rememberSaveable { mutableStateOf(false) }
     var showDelayDialog by rememberSaveable { mutableStateOf(false) }
     val transitionsAvailable = enabled && !bitPerfect
@@ -227,30 +258,146 @@ fun SongTransitionsScreen(navController: NavController) {
 
                 Spacer(Modifier.height(8.dp))
                 IosSettingsGroup(
-                    title = stringResource(R.string.transition_style),
+                    title = stringResource(R.string.deepwave_transition_mode),
                     items = listOf(
                         IosSettingsItem(
-                            icon = painterResource(R.drawable.equalizer),
-                            title = { Text(stringResource(R.string.transition_automix)) },
-                            description = { Text(stringResource(R.string.transition_automix_desc)) },
-                            enabled = transitionsAvailable,
-                            trailingContent = { if (transitionsAvailable && autoMix) CheckMark() else Spacer(Modifier.size(24.dp)) },
-                            onClick = if (transitionsAvailable) {
-                                { onAutoMixChange(true) }
+                            icon = painterResource(R.drawable.music_note),
+                            title = { Text(stringResource(R.string.transition_off)) },
+                            description = { Text(stringResource(R.string.transition_mode_off_desc)) },
+                            enabled = !bitPerfect,
+                            trailingContent = { if (!bitPerfect && currentMode == DeepWaveTransitionMode.OFF) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                            onClick = if (!bitPerfect) {
+                                { selectMode(DeepWaveTransitionMode.OFF) }
+                            } else null,
+                        ),
+                        IosSettingsItem(
+                            icon = painterResource(R.drawable.repeat),
+                            title = { Text(stringResource(R.string.transition_mode_gapless)) },
+                            description = { Text(stringResource(R.string.transition_mode_gapless_desc)) },
+                            enabled = !bitPerfect,
+                            trailingContent = { if (!bitPerfect && currentMode == DeepWaveTransitionMode.GAPLESS) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                            onClick = if (!bitPerfect) {
+                                { selectMode(DeepWaveTransitionMode.GAPLESS) }
                             } else null,
                         ),
                         IosSettingsItem(
                             icon = painterResource(R.drawable.ic_queue_crossfade),
                             title = { Text(stringResource(R.string.crossfade)) },
                             description = { Text(stringResource(R.string.transition_crossfade_desc)) },
-                            enabled = transitionsAvailable,
-                            trailingContent = { if (transitionsAvailable && !autoMix) CheckMark() else Spacer(Modifier.size(24.dp)) },
-                            onClick = if (transitionsAvailable) {
-                                { onAutoMixChange(false) }
+                            enabled = !bitPerfect,
+                            trailingContent = { if (!bitPerfect && currentMode == DeepWaveTransitionMode.CROSSFADE) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                            onClick = if (!bitPerfect) {
+                                { selectMode(DeepWaveTransitionMode.CROSSFADE) }
+                            } else null,
+                        ),
+                        IosSettingsItem(
+                            icon = painterResource(R.drawable.equalizer),
+                            title = { Text(stringResource(R.string.transition_mode_automix)) },
+                            description = { Text(stringResource(R.string.transition_mode_automix_desc)) },
+                            enabled = !bitPerfect,
+                            trailingContent = { if (!bitPerfect && currentMode == DeepWaveTransitionMode.AUTOMIX) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                            onClick = if (!bitPerfect) {
+                                { selectMode(DeepWaveTransitionMode.AUTOMIX) }
+                            } else null,
+                        ),
+                        IosSettingsItem(
+                            icon = painterResource(R.drawable.shuffle),
+                            title = { Text(stringResource(R.string.transition_mode_dj)) },
+                            description = { Text(stringResource(R.string.transition_mode_dj_desc)) },
+                            enabled = !bitPerfect,
+                            trailingContent = { if (!bitPerfect && currentMode == DeepWaveTransitionMode.DJ) CheckMark() else Spacer(Modifier.size(24.dp)) },
+                            onClick = if (!bitPerfect) {
+                                { selectMode(DeepWaveTransitionMode.DJ) }
                             } else null,
                         ),
                     ),
                 )
+                Footnote(stringResource(R.string.deepwave_transition_mode_desc))
+
+                if (currentMode != DeepWaveTransitionMode.OFF && !bitPerfect) {
+                    Spacer(Modifier.height(16.dp))
+                    IosSettingsGroup(
+                        title = stringResource(R.string.transition_tuning),
+                        items = listOf(
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.equalizer),
+                                title = { Text(stringResource(R.string.transition_beat_sync)) },
+                                description = { Text(stringResource(R.string.transition_beat_sync_desc)) },
+                                trailingContent = { Switch(checked = beatSync, onCheckedChange = onBeatSyncChange) },
+                                onClick = { onBeatSyncChange(!beatSync) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.music_note),
+                                title = { Text(stringResource(R.string.transition_silence_trim)) },
+                                description = { Text(stringResource(R.string.transition_silence_trim_desc)) },
+                                trailingContent = { Switch(checked = silenceTrim, onCheckedChange = onSilenceTrimChange) },
+                                onClick = { onSilenceTrimChange(!silenceTrim) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.shuffle),
+                                title = { Text(stringResource(R.string.transition_loudness_match)) },
+                                description = { Text(stringResource(R.string.transition_loudness_match_desc)) },
+                                trailingContent = { Switch(checked = loudnessMatch, onCheckedChange = onLoudnessMatchChange) },
+                                onClick = { onLoudnessMatchChange(!loudnessMatch) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.ic_queue_crossfade),
+                                title = { Text(stringResource(R.string.transition_smooth_fade)) },
+                                description = { Text(stringResource(R.string.transition_smooth_fade_desc)) },
+                                trailingContent = { Switch(checked = smoothFade, onCheckedChange = onSmoothFadeChange) },
+                                onClick = { onSmoothFadeChange(!smoothFade) },
+                            ),
+                        ),
+                    )
+                    if (loudnessMatch) {
+                        Spacer(Modifier.height(16.dp))
+                        IosSettingsGroup(
+                            title = stringResource(R.string.transition_loudness_strength_title),
+                            items = listOf(
+                                IosSettingsItem(
+                                    title = {
+                                        Text(
+                                            stringResource(
+                                                R.string.transition_loudness_strength,
+                                                ((loudnessStrength * 100) + 0.5f).toInt(),
+                                            ),
+                                        )
+                                    },
+                                    description = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text("0%", color = AppTheme.colorScheme.onSurfaceVariant)
+                                            Slider(
+                                                value = loudnessStrength,
+                                                onValueChange = onLoudnessStrengthChange,
+                                                valueRange = 0f..1f,
+                                                steps = 9,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(horizontal = 8.dp),
+                                            )
+                                            Text("100%", color = AppTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    },
+                                ),
+                            ),
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    IosSettingsGroup(
+                        items = listOf(
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.music_note),
+                                title = { Text(stringResource(R.string.sleep_timer_fade)) },
+                                description = { Text(stringResource(R.string.sleep_timer_fade_desc)) },
+                                trailingContent = { Switch(checked = sleepTimerFade, onCheckedChange = onSleepTimerFadeChange) },
+                                onClick = { onSleepTimerFadeChange(!sleepTimerFade) },
+                            ),
+                        ),
+                    )
+                }
 
                 if (transitionsAvailable && autoMix) {
                     Spacer(Modifier.height(16.dp))
@@ -401,7 +548,7 @@ fun SongTransitionsScreen(navController: NavController) {
                     }
                 }
 
-                if (transitionsAvailable && !autoMix) {
+                if (transitionsAvailable && currentMode == DeepWaveTransitionMode.CROSSFADE) {
                     Spacer(Modifier.height(16.dp))
                     val seconds = duration.coerceIn(MinFadeSeconds, MaxFadeSeconds)
                     IosSettingsGroup(
