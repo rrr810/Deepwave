@@ -4,239 +4,234 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>DeepWave by VirrTech — Web Player</title>
-<meta name="description" content="DeepWave on the web: your own music files, played with Apple-Music-style seamless transitions, fade presets and DJ-set ordering. Android app, desktop PWA and web player — one DeepWave everywhere." />
-<meta name="theme-color" content="#06121F" />
+<meta name="description" content="DeepWave on the web — the Convx-style player you know, with Apple-Music-style seamless transitions. Home, Library, and a built-in demo library ready to play." />
+<meta name="theme-color" content="#101010" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<div class="app">
-  <!-- ===================== Sidebar (Spotify-Web style) ===================== -->
-  <aside class="sidebar">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-        <rect x="6"  y="20" width="6" height="14" rx="3" fill="#7DD3FC"/>
-        <rect x="15" y="10" width="6" height="28" rx="3" fill="#22D3EE"/>
-        <rect x="24" y="16" width="6" height="20" rx="3" fill="#38BDF8"/>
-        <rect x="33" y="6"  width="6" height="34" rx="3" fill="#3B82F6"/>
-      </svg>
-      <div class="brand-text">
-        <span class="brand-name">DeepWave</span>
-        <span class="brand-sub">by VirrTech</span>
+<!-- ===================== Top bar (brand + Convx-style search) ===================== -->
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="6"  y="20" width="6" height="14" rx="3" fill="#7DD3FC"/>
+      <rect x="15" y="10" width="6" height="28" rx="3" fill="#22D3EE"/>
+      <rect x="24" y="16" width="6" height="20" rx="3" fill="#38BDF8"/>
+      <rect x="33" y="6"  width="6" height="34" rx="3" fill="#3B82F6"/>
+    </svg>
+    <div class="brand-text">
+      <span class="brand-name">DeepWave</span>
+      <span class="brand-sub">by VirrTech</span>
+    </div>
+  </div>
+  <label class="search-pill">
+    <span aria-hidden="true">🔍</span>
+    <input id="searchInput" type="search" placeholder="Search songs, albums, artists…" aria-label="Search your library" />
+  </label>
+  <div class="top-actions">
+    <button id="addBtnTop" class="top-btn wide" type="button">＋ Add music</button>
+    <button id="transitionsBtnTop" class="top-btn" type="button" title="Song Transitions" aria-label="Song Transitions">🌊</button>
+    <button id="installBtnTop" class="top-btn" type="button" title="Install desktop app" aria-label="Install desktop app">🖥️</button>
+  </div>
+</header>
+
+<main id="main" class="main">
+  <!-- ===================== HOME (Convx Home shelves) ===================== -->
+  <section id="homeView">
+    <h1 id="greeting" class="page-title">Good evening</h1>
+
+    <div class="shelf-head"><h2>Recently played</h2></div>
+    <div id="recentRow" class="shelf"></div>
+
+    <div class="shelf-head"><h2>Jump back in</h2></div>
+    <div id="quickGrid" class="quick-grid"></div>
+
+    <div class="shelf-head"><h2>Your albums</h2><button class="text-btn see-all" type="button" data-goto="albums">See all</button></div>
+    <div id="albumRow" class="shelf"></div>
+
+    <div class="shelf-head"><h2>Songs</h2><button class="text-btn see-all" type="button" data-goto="songs">See all</button></div>
+    <div id="homeSongList" class="song-list"></div>
+
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add your own audio files">
+      <div class="dz-title">📁 Add your own music</div>
+      <div class="dz-sub">Drop MP3 / FLAC / WAV / OGG / M4A files anywhere on this page. They join your library instantly and stay in this browser.</div>
+      <div class="dz-actions">
+        <button id="browseBtn" class="btn primary small" type="button">Browse files</button>
+        <button id="folderBtn" class="btn ghost small" type="button">Add folder</button>
       </div>
     </div>
 
-    <nav class="nav" aria-label="Main">
-      <a href="#home" class="nav-item">🏠 &nbsp;Home</a>
-      <a href="#player" class="nav-item">▶ &nbsp;Web Player</a>
-      <a href="#transitions" class="nav-item">🌊 &nbsp;Song Transitions</a>
-      <a href="#platforms" class="nav-item">📱 &nbsp;Platforms</a>
-      <a href="#about" class="nav-item">ⓘ &nbsp;About</a>
-    </nav>
+    <p class="foot-note">DeepWave by <strong>VirrTech</strong> · Web player with DeepWave transitions · <a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Get the Android app</a> · <button id="footInstallBtn" class="link-btn" type="button">Install desktop app</button></p>
+    <p class="foot-note dim">Demo Library is a built-in DeepWave showcase set (synthesized in your browser). DeepWave is a VirrTech fork of Convx (GPL-3.0) — libraries play your files, nothing is uploaded.</p>
+  </section>
 
-    <div class="side-section">
-      <div class="side-title">Your Library <span id="sideCount" class="badge">0</span></div>
-      <button id="sideAddBtn" class="side-btn" type="button">＋ Add music files</button>
-      <button id="sideDjBtn" class="side-btn accent" type="button">✨ DeepWave DJ Set</button>
-      <p class="side-note">Files stay on your device. Your playlist is remembered in this browser.</p>
+  <!-- ===================== LIBRARY (Convx Library destinations) ===================== -->
+  <section id="libraryView" hidden>
+    <h1 class="page-title">Library</h1>
+    <div class="dest-list" id="destList">
+      <button class="dest-row" type="button" data-dest="liked">
+        <span class="dest-tile" style="--t1:#FB7185;--t2:#E11D48">♥</span>
+        <span class="dest-meta"><strong>Liked songs</strong><small id="countLiked">0 songs</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" data-dest="history">
+        <span class="dest-tile" style="--t1:#94A3B8;--t2:#475569">↺</span>
+        <span class="dest-meta"><strong>History</strong><small id="countHistory">0 songs</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" data-dest="songs">
+        <span class="dest-tile" style="--t1:#38BDF8;--t2:#2563EB">♪</span>
+        <span class="dest-meta"><strong>Songs</strong><small id="countSongs">0 songs</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" data-dest="albums">
+        <span class="dest-tile" style="--t1:#22D3EE;--t2:#3B82F6">💿</span>
+        <span class="dest-meta"><strong>Albums</strong><small id="countAlbums">0 albums</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" data-dest="artists">
+        <span class="dest-tile" style="--t1:#A78BFA;--t2:#7C3AED">🎤</span>
+        <span class="dest-meta"><strong>Artists</strong><small id="countArtists">0 artists</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" data-dest="files">
+        <span class="dest-tile" style="--t1:#FBBF24;--t2:#D97706">📁</span>
+        <span class="dest-meta"><strong>Your files</strong><small id="countFiles">0 songs</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row accent-row" type="button" id="djSetBtn">
+        <span class="dest-tile" style="--t1:#22D3EE;--t2:#3B82F6">✨</span>
+        <span class="dest-meta"><strong>DeepWave DJ Set</strong><small>Auto-order queue by tempo &amp; key harmony</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" id="destTransitionsBtn">
+        <span class="dest-tile" style="--t1:#38BDF8;--t2:#0284C7">🌊</span>
+        <span class="dest-meta"><strong>Song Transitions</strong><small>AutoMix · fades · presets</small></span><span class="chev">›</span>
+      </button>
+      <a class="dest-row" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">
+        <span class="dest-tile" style="--t1:#34D399;--t2:#059669">🤖</span>
+        <span class="dest-meta"><strong>Android app</strong><small>Download the DeepWave APK</small></span><span class="chev">›</span>
+      </a>
+      <button class="dest-row" type="button" id="installRowBtn">
+        <span class="dest-tile" style="--t1:#94A3B8;--t2:#334155">🖥️</span>
+        <span class="dest-meta"><strong>Desktop app</strong><small>Install DeepWave on this computer</small></span><span class="chev">›</span>
+      </button>
     </div>
 
-    <div class="side-section">
-      <div class="side-title">DeepWave everywhere</div>
-      <ul class="platform-list">
-        <li><span>📱 Android app</span><a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">APK ↓</a></li>
-        <li><span>🌐 Web player</span><span class="here">You’re here</span></li>
-        <li><span>🖥️ Desktop app</span><button id="sideInstallBtn" class="mini-btn" type="button">Install</button></li>
-      </ul>
+    <div class="dest-head">
+      <h2 id="destTitle">Songs</h2>
+      <span id="destSub" class="muted"></span>
+      <button id="albumFilterChip" class="chip-btn" type="button" hidden></button>
+      <span class="spacer"></span>
+      <button id="addFilesDestBtn" class="btn primary small" type="button">＋ Add music</button>
+      <button id="clearBtn" class="btn ghost small danger" type="button">Clear library</button>
     </div>
+    <div id="libraryList" class="song-list"></div>
+    <div id="libraryGrid" class="card-grid" hidden></div>
+  </section>
 
-    <div class="side-foot">DeepWave by <strong>VirrTech</strong><br/>No account · No cloud · Your files</div>
-  </aside>
+  <!-- ===================== SONG TRANSITIONS (Convx-style settings page) ===================== -->
+  <section id="transitionsView" hidden>
+    <button id="backFromTransitions" class="back-btn" type="button">‹ Library</button>
+    <h1 class="page-title">Song Transitions</h1>
+    <p class="muted page-sub">The same settings as DeepWave Android. Beat-snapped fades when a BPM tag is present, a capped fade for unanalysed files, and a 120&nbsp;ms micro-fade for gapless album play-through.</p>
 
-  <!-- ===================== Main ===================== -->
-  <main class="main">
-    <section id="home" class="hero">
-      <div class="hero-copy">
-        <span class="pill">Web · Desktop · Android — one DeepWave</span>
-        <h1>Your music,<br/>flowing without seams.</h1>
-        <p>DeepWave’s web player, with the same Apple-Music-style song-to-song
-           transitions as the Android app: beat-snapped fades, Short / Classic / Long
-           presets, gapless album play-through and a DJ set that orders your queue
-           like a DJ would. Drop in your own MP3s and hear it.</p>
-        <div class="hero-actions">
-          <a class="btn primary" href="#player">▶ Open web player</a>
-          <a class="btn ghost" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">⬇ Get the Android APK</a>
-          <button id="heroInstallBtn" class="btn ghost" type="button">🖥️ Install desktop app</button>
-        </div>
-        <ul class="hero-points">
-          <li>✓ Seamless transitions, tuned like Apple Music AutoMix</li>
-          <li>✓ DJ Set ordering on your whole playlist</li>
-          <li>✓ Works offline once loaded — your files never leave the device</li>
-        </ul>
-      </div>
-      <div class="hero-card" aria-hidden="true">
-        <div class="hc-title">Now playing — DeepWave AutoMix</div>
-        <div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <div class="hc-track"><strong>Midnight Drive</strong><span> → Neon Coast</span></div>
-        <div class="hc-bar"><i style="width:72%"></i></div>
-        <div class="hc-chips">
-          <span class="chip">Classic preset</span><span class="chip">6.0s fade</span><span class="chip">Beat-snapped</span>
-        </div>
-        <div class="hc-note">Transition plan: smootherstep curve · whole-beat fade · no dead air</div>
-      </div>
-    </section>
-
-    <section id="platforms" class="panel">
-      <h2>DeepWave on every platform</h2>
-      <p class="muted">Like Spotify’s app / desktop / web trio — same player, same transitions, everywhere.</p>
-      <div class="platform-grid">
-        <article class="platform-card">
-          <div class="pc-icon">📱</div>
-          <h3>Android app</h3>
-          <p>The full DeepWave: local library scanning, on-device analysis (BPM, key, energy), smart AutoMix &amp; DJ layers, A–B loop, sleep-timer fade.</p>
-          <a class="btn primary small" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Download APK</a>
-        </article>
-        <article class="platform-card current">
-          <div class="pc-icon">🌐</div>
-          <h3>Web player</h3>
-          <p>You’re here. Plays the files you drop in — drag MP3/FLAC/WAV/OGG anywhere — with DeepWave transitions and DJ-set ordering, right in the browser.</p>
-          <a class="btn primary small" href="#player">Open player</a>
-        </article>
-        <article class="platform-card">
-          <div class="pc-icon">🖥️</div>
-          <h3>Desktop app</h3>
-          <p>Install this web player as a desktop app (PWA): its own window, dock/taskbar icon, works offline. Chrome or Edge → Install button.</p>
-          <button id="cardInstallBtn" class="btn primary small" type="button">Install DeepWave</button>
-        </article>
-      </div>
-    </section>
-
-    <section id="player" class="panel">
-      <div class="panel-head">
-        <h2>Web Player</h2>
-        <span id="trackCount" class="muted">0 tracks</span>
-      </div>
-
-      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add audio files">
-        <div class="dz-icon">🌊</div>
-        <div class="dz-title">Drop your music here — or click to browse</div>
-        <div class="dz-sub">MP3 · FLAC · WAV · OGG · M4A — whole folders work too. Files are played locally and remembered in this browser (IndexedDB).</div>
-        <div class="dz-actions">
-          <button id="browseBtn" class="btn primary small" type="button">Browse files</button>
-          <button id="folderBtn" class="btn ghost small" type="button">Add folder</button>
-          <button id="demoBtn" class="btn ghost small" type="button">▶ Load demo tones</button>
+    <div class="settings-card">
+      <label class="field">
+        <span>Transition mode</span>
+        <select id="modeSel">
+          <option value="OFF">Off — hard cuts</option>
+          <option value="GAPLESS">Gapless — 120 ms micro-fade</option>
+          <option value="CROSSFADE">Crossfade — timed fade</option>
+          <option value="AUTOMIX" selected>AutoMix — beat-snapped (recommended)</option>
+          <option value="DJ">DJ — AutoMix + longer blends</option>
+        </select>
+      </label>
+      <div class="field">
+        <span>Fade preset</span>
+        <div class="segmented" role="radiogroup" aria-label="Fade preset">
+          <label><input type="radio" name="preset" value="SHORT" /> <span>Short</span></label>
+          <label><input type="radio" name="preset" value="CLASSIC" checked /> <span>Classic</span></label>
+          <label><input type="radio" name="preset" value="LONG" /> <span>Long</span></label>
         </div>
       </div>
-      <input id="fileInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" multiple hidden />
-      <input id="folderInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" webkitdirectory multiple hidden />
-
-      <div class="player-tools">
-        <button id="djSetBtn" class="btn accent small" type="button" disabled>✨ DeepWave DJ Set — order my queue</button>
-        <button id="clearBtn" class="btn ghost small danger" type="button" disabled>Clear library</button>
-        <span class="muted small-note">DJ Set orders by tempo closeness, key harmony and artist spacing — the same greedy planner logic as Android.</span>
+      <label class="field">
+        <span>Base fade length — <strong id="fadeValue">6.0s</strong></span>
+        <input id="fadeRange" type="range" min="1" max="12" step="0.5" value="6" />
+      </label>
+      <div class="field toggles">
+        <label><input id="beatSyncToggle" type="checkbox" checked /> Beat sync <small>Snap fades to whole beats when BPM is available</small></label>
+        <label><input id="smoothToggle" type="checkbox" checked /> Smooth fade <small>Smootherstep curve instead of equal-power</small></label>
       </div>
-
-      <table class="track-table">
-        <thead>
-          <tr><th class="c-num">#</th><th>Title</th><th>Album</th><th>BPM</th><th>Key</th><th class="c-time">Time</th><th class="c-act"></th></tr>
-        </thead>
-        <tbody id="trackList">
-          <tr id="emptyRow"><td colspan="7" class="empty">No tracks yet — drop some audio files above, or load the demo tones to hear a transition instantly.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="transitions" class="panel">
-      <h2>Song Transitions</h2>
-      <p class="muted">The same settings as DeepWave Android. The planner ports the Android rules:
-        beat-quantized fades when a BPM tag is present, a capped fade for unanalysed files,
-        and a 120&nbsp;ms micro-fade for gapless album play-through.</p>
-
-      <div class="settings-grid">
-        <label class="field">
-          <span>Transition mode</span>
-          <select id="modeSel">
-            <option value="OFF">Off — hard cuts</option>
-            <option value="GAPLESS">Gapless — 120 ms micro-fade</option>
-            <option value="CROSSFADE">Crossfade — timed fade</option>
-            <option value="AUTOMIX" selected>AutoMix — beat-snapped (recommended)</option>
-            <option value="DJ">DJ — AutoMix + longer blends</option>
-          </select>
-        </label>
-
-        <div class="field">
-          <span>Fade preset</span>
-          <div class="segmented" role="radiogroup" aria-label="Fade preset">
-            <label><input type="radio" name="preset" value="SHORT" /> <span>Short</span></label>
-            <label><input type="radio" name="preset" value="CLASSIC" checked /> <span>Classic</span></label>
-            <label><input type="radio" name="preset" value="LONG" /> <span>Long</span></label>
-          </div>
-        </div>
-
-        <label class="field">
-          <span>Base fade length — <strong id="fadeValue">6.0s</strong></span>
-          <input id="fadeRange" type="range" min="1" max="12" step="0.5" value="6" />
-        </label>
-
-        <div class="field toggles">
-          <label><input id="beatSyncToggle" type="checkbox" checked /> Beat sync <small>(snap fades to whole beats when BPM is tagged)</small></label>
-          <label><input id="smoothToggle" type="checkbox" checked /> Smooth fade <small>(smootherstep curve instead of equal-power)</small></label>
-        </div>
-      </div>
-
       <div class="transition-row">
         <button id="previewBtn" class="btn ghost small" type="button" disabled>▶ Preview next transition</button>
         <p id="planReadout" class="plan-readout">Play a track with a next-up song and the live DeepWave transition plan appears here.</p>
       </div>
-      <p class="muted small-note">Web v1 note: DJ echo/filter layers and on-device tempo/key *analysis* are Android-only for now — on web, beat sync uses BPM/key tags embedded in your files (most DJ tracks carry them). Everything else follows the Android planner.</p>
-    </section>
-
-    <section id="about" class="panel">
-      <h2>How DeepWave Web works</h2>
-      <div class="about-grid">
-        <div><h3>🌊 Two-deck engine</h3><p>Two audio decks, like the Android engine: the next track cues up during the fade and the hand-over follows the planned curve — equal-power or smootherstep — with no gap and no click.</p></div>
-        <div><h3>🧠 Ported planner</h3><p>The web planner is a direct port of Android’s <code>DeepWaveTransitionPlanner</code>: preset scaling (0.55× / 1.0× / 1.6×), whole-beat fades between 4–32 beats, short-track protection and the unanalysed-file fade cap.</p></div>
-        <div><h3>🔒 Private by design</h3><p>No account, no uploads, no tracking. Your files are read locally and stored in this browser’s IndexedDB so your library is still here next visit. Clear them any time with “Clear library”.</p></div>
-      </div>
-      <p class="muted small-note">Honest limits vs. the Android app: browsers can’t scan a device library (you pick files), playback pauses when the tab is fully closed, and File System folder access is Chromium-only — file picking works everywhere. A licensed streaming catalogue like Spotify’s isn’t included; DeepWave plays <em>your</em> music.</p>
-      <p class="muted small-note">DeepWave is a VirrTech fork of Convx (GPL-3.0). See the repository README for credits and licences.</p>
-    </section>
-  </main>
-</div>
-
-<!-- ===================== Now-playing bar ===================== -->
-<footer class="playerbar">
-  <div class="np-meta">
-    <div id="npTile" class="np-tile">🌊</div>
-    <div class="np-text">
-      <div id="npTitle" class="np-title">Nothing playing</div>
-      <div id="npArtist" class="np-artist">Drop in some music to start</div>
+      <p class="muted small-note">Web note: DJ echo/filter layers and on-device tempo analysis are Android-only for now — beat sync here uses BPM/key tags in your files (the built-in Demo Library carries them).</p>
     </div>
-  </div>
+  </section>
+</main>
 
-  <div class="np-center">
-    <div class="np-controls">
-      <button id="shuffleBtn" class="ctrl" type="button" aria-label="Shuffle" title="Shuffle">🔀</button>
-      <button id="prevBtn" class="ctrl" type="button" aria-label="Previous">⏮</button>
-      <button id="playBtn" class="ctrl play" type="button" aria-label="Play or pause">▶</button>
-      <button id="nextBtn" class="ctrl" type="button" aria-label="Next">⏭</button>
-      <button id="repeatBtn" class="ctrl" type="button" aria-label="Repeat" title="Repeat: off">🔁</button>
+<!-- ===================== FULL PLAYER (Convx-style now-playing) ===================== -->
+<div id="playerOverlay" class="player-overlay" hidden>
+  <div id="poBg" class="po-bg"></div>
+  <button id="poClose" class="po-close" type="button" aria-label="Close player">⌄</button>
+  <div class="po-scroll">
+    <div id="poArt" class="po-art">🌊</div>
+    <div class="po-meta">
+      <h2 id="poTitle">—</h2>
+      <p id="poArtist">—</p>
+      <p id="poAlbum" class="po-album"></p>
     </div>
-    <div class="np-progress">
+    <div class="po-chips">
+      <span id="poModeChip" class="chip">AutoMix</span>
+      <span id="poPlanChip" class="chip dim">Play a track to see its transition plan</span>
+    </div>
+    <div class="po-seek-row">
       <span id="curTime">0:00</span>
-      <input id="seekRange" type="range" min="0" max="1000" value="0" aria-label="Seek" />
+      <input id="poSeek" type="range" min="0" max="1000" value="0" aria-label="Seek" />
       <span id="durTime">0:00</span>
     </div>
+    <div class="po-controls">
+      <button id="poShuffle" class="ctrl" type="button" aria-label="Shuffle" title="Shuffle">🔀</button>
+      <button id="poPrev" class="ctrl big-icon" type="button" aria-label="Previous">⏮</button>
+      <button id="poPlay" class="ctrl play play-toggle" type="button" aria-label="Play or pause">▶</button>
+      <button id="poNext" class="ctrl big-icon" type="button" aria-label="Next">⏭</button>
+      <button id="poRepeat" class="ctrl" type="button" aria-label="Repeat" title="Repeat: off">🔁</button>
+    </div>
+    <div class="po-actions">
+      <button id="poLike" class="po-action" type="button">🤍 <span>Like</span></button>
+      <button id="poQueueBtn" class="po-action" type="button">☰ <span>Queue</span></button>
+      <button id="poTransitionsBtn" class="po-action" type="button">🌊 <span>Transitions</span></button>
+      <label class="po-vol">🔊 <input id="poVolume" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
+    </div>
+    <div id="queuePanel" class="queue-panel" hidden>
+      <h3>Up next</h3>
+      <div id="queueList" class="song-list"></div>
+    </div>
   </div>
+</div>
 
-  <div class="np-right">
-    <span id="modeChip" class="chip">AutoMix</span>
-    <label class="vol">🔊 <input id="volumeRange" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
+<!-- ===================== Floating mini-player + tab bar (Convx-style) ===================== -->
+<div class="bottom-stack">
+  <div id="miniPlayer" class="mini-player">
+    <input id="seekRange" class="mini-seek" type="range" min="0" max="1000" value="0" aria-label="Seek" />
+    <div id="npTile" class="np-tile">🌊</div>
+    <div class="np-text" id="npMetaTap" role="button" tabindex="0" aria-label="Open player">
+      <div id="npTitle" class="np-title">Nothing playing</div>
+      <div id="npArtist" class="np-artist">Pick a song</div>
+    </div>
+    <button id="prevBtn" class="mini-btn" type="button" aria-label="Previous">⏮</button>
+    <button id="playBtn" class="mini-btn play play-toggle" type="button" aria-label="Play or pause">▶</button>
+    <button id="nextBtn" class="mini-btn" type="button" aria-label="Next">⏭</button>
+    <button id="poOpenBtn" class="mini-btn expand" type="button" aria-label="Open full player">⤢</button>
   </div>
-</footer>
+  <div class="tabbar-wrap">
+    <nav class="tabbar" aria-label="Main">
+      <button id="tabHome" class="tab active" type="button">🏠<span>Home</span></button>
+      <button id="tabLibrary" class="tab" type="button">🗂️<span>Library</span></button>
+    </nav>
+    <button id="searchFab" class="search-fab" type="button" aria-label="Search">🔍</button>
+  </div>
+</div>
 
+<input id="fileInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" multiple hidden />
+<input id="folderInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" webkitdirectory multiple hidden />
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="app.js" defer></script>
 </body>

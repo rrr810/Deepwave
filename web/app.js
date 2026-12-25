@@ -42,8 +42,8 @@ function applySettingsToUI() {
   $('fadeValue').textContent = Number(settings.fadeSeconds).toFixed(1) + 's';
   $('beatSyncToggle').checked = !!settings.beatSync;
   $('smoothToggle').checked = !!settings.smoothFade;
-  $('volumeRange').value = Math.round(settings.volume * 100);
-  $('modeChip').textContent = MODE_LABEL[settings.mode] || settings.mode;
+  $('poVolume').value = Math.round(settings.volume * 100);
+  $('poModeChip').textContent = MODE_LABEL[settings.mode] || settings.mode;
 }
 function readSettingsFromUI() {
   settings.mode = $('modeSel').value;
@@ -52,9 +52,9 @@ function readSettingsFromUI() {
   settings.fadeSeconds = clamp(parseFloat($('fadeRange').value) || 6, 1, 12);
   settings.beatSync = $('beatSyncToggle').checked;
   settings.smoothFade = $('smoothToggle').checked;
-  settings.volume = clamp(parseInt($('volumeRange').value, 10) / 100 || 0, 0, 1);
+  settings.volume = clamp(parseInt($('poVolume').value, 10) / 100 || 0, 0, 1);
   $('fadeValue').textContent = settings.fadeSeconds.toFixed(1) + 's';
-  $('modeChip').textContent = MODE_LABEL[settings.mode] || settings.mode;
+  $('poModeChip').textContent = MODE_LABEL[settings.mode] || settings.mode;
   saveSettings();
 }
 
@@ -213,14 +213,37 @@ const DB = {
 };
 
 /* ---------------- library state ---------------- */
-let tracks = [];            // {id,title,artist,album,bpm,key,genre,duration,blob,_url}
+let tracks = [];            // {id,title,artist,album,bpm,key,genre,duration,blob,_url,demoDef?}
 let currentIdx = -1;
 let isPlaying = false;
 let shuffle = false;
 let repeatMode = 0;         // 0 off, 1 all, 2 one
 
-function trackURL(t) { if (!t._url) t._url = URL.createObjectURL(t.blob); return t._url; }
-function tileHue(t) { let h = 0; const s = (t.title || '') + (t.artist || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+/* Convx-style library state (persisted): liked ids + play history */
+const likedIds = new Set(JSON.parse(localStorage.getItem('deepwave-web-liked-v1') || '[]'));
+let historyIds = JSON.parse(localStorage.getItem('deepwave-web-history-v1') || '[]');
+let lastHistoryId = null;
+function saveLiked() { try { localStorage.setItem('deepwave-web-liked-v1', JSON.stringify([...likedIds])); } catch (e) {} }
+function saveHistory() { try { localStorage.setItem('deepwave-web-history-v1', JSON.stringify(historyIds.slice(0, 60))); } catch (e) {} }
+function pushHistory(id) {
+  if (!id || id === lastHistoryId) return;
+  lastHistoryId = id;
+  historyIds = [id, ...historyIds.filter((x) => x !== id)];
+  saveHistory();
+}
+function toggleLike(id) {
+  if (likedIds.has(id)) likedIds.delete(id); else likedIds.add(id);
+  saveLiked(); renderTracks();
+  const t = tracks.find((x) => x.id === id);
+  toast(likedIds.has(id) ? '♥ Liked “' + (t ? t.title : '') + '”' : 'Removed from Liked songs');
+}
+
+/* UI view state */
+const ui = { tab: 'home', dest: 'songs', query: '', filter: null /* {type:'album'|'artist', value} */ };
+
+function trackURL(t) { if (!t._url && t.blob) t._url = URL.createObjectURL(t.blob); return t._url; }
+function tileHue(t) { let h = 0; const s = t.album || t.title || ''; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+function tileGradient(t) { const h = tileHue(t); return 'linear-gradient(135deg,hsl(' + h + ' 72% 52%),hsl(' + ((h + 55) % 360) + ' 78% 38%))'; }
 function tileText(t) { const s = (t.title || '?').trim(); return (s[0] || '?').toUpperCase(); }
 
 /* ---------------- transition planner (Android port) ---------------- */
@@ -363,12 +386,15 @@ function albumSequential(fromIdx, toIdx) {
   const a = tracks[fromIdx], b = tracks[toIdx];
   return !!(a && b && a.album && b.album && a.album === b.album && toIdx === fromIdx + 1);
 }
-function startFade(incomingIdx, plan) {
+async function startFade(incomingIdx, plan) {
   const inDeckIdx = 1 - activeDeck; const inDeck = decks[inDeckIdx]; const t = tracks[incomingIdx];
+  const myFade = { plan, incomingIdx, incomingDeck: inDeckIdx };
+  fade = myFade; // set first so the ended-handler does not auto-advance mid-prepare
+  updatePlanReadout(plan, t, true);
+  if (t.demoDef && !t.blob) { try { await ensureDemoBlob(t); } catch (e) {} }
+  if (fade !== myFade) return; // fade was cancelled while preparing
   inDeck.src = trackURL(t); inDeck.volume = 0; seekWhenReady(inDeck, 0);
   const p = inDeck.play(); if (p) p.catch(() => {});
-  fade = { plan, incomingIdx, incomingDeck: inDeckIdx };
-  updatePlanReadout(plan, t, true);
 }
 function finishFade() {
   const out = decks[activeDeck];
@@ -378,8 +404,16 @@ function finishFade() {
   decks[activeDeck].volume = settings.volume;
   onTrackChanged();
 }
-function playTrack(idx, opts = {}) {
+let playSeq = 0;
+async function playTrack(idx, opts = {}) {
   if (idx < 0 || idx >= tracks.length) return;
+  const seq = ++playSeq;
+  const target = tracks[idx];
+  if (target.demoDef && !target.blob) {
+    toast('♪ Preparing “' + target.title + '”…');
+    try { await ensureDemoBlob(target); } catch (e) { toast('Could not prepare this demo track.'); return; }
+    if (seq !== playSeq || tracks[idx] !== target) return; // superseded by a newer tap
+  }
   const wasCurrentId = currentIdx >= 0 ? tracks[currentIdx].id : null;
   cancelFade();
   const deck = decks[activeDeck]; const other = decks[1 - activeDeck];
@@ -419,73 +453,215 @@ decks.forEach((d, i) => d.addEventListener('ended', () => handleEnded(i)));
 
 /* ---------------- UI updates ---------------- */
 function updatePlayBtn() {
-  $('playBtn').textContent = isPlaying ? '❚❚' : '▶';
+  document.querySelectorAll('.play-toggle').forEach((b) => { b.textContent = isPlaying ? '❚❚' : '▶'; });
   document.body.classList.toggle('paused', !isPlaying);
 }
 function onTrackChanged() {
   const t = tracks[currentIdx];
   if (t) {
+    pushHistory(t.id);
     $('npTitle').textContent = t.title; $('npArtist').textContent = t.artist || 'Unknown artist';
-    const tile = $('npTile'); tile.textContent = tileText(t);
-    tile.style.background = 'linear-gradient(135deg,hsl(' + tileHue(t) + ' 85% 62%),hsl(' + ((tileHue(t) + 60) % 360) + ' 85% 48%))';
+    const tile = $('npTile'); tile.textContent = tileText(t); tile.style.background = tileGradient(t);
+    /* full-player overlay */
+    $('poTitle').textContent = t.title;
+    $('poArtist').textContent = t.artist || 'Unknown artist';
+    $('poAlbum').textContent = t.album || '';
+    const art = $('poArt'); art.textContent = tileText(t); art.style.background = tileGradient(t);
+    $('playerOverlay').style.setProperty('--po-hue', tileHue(t));
+    const liked = likedIds.has(t.id);
+    $('poLike').innerHTML = (liked ? '❤️' : '🤍') + ' <span>' + (liked ? 'Liked' : 'Like') + '</span>';
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || '', album: t.album || '' });
       } catch (e) {}
     }
   } else {
-    $('npTitle').textContent = 'Nothing playing'; $('npArtist').textContent = tracks.length ? 'Press play' : 'Drop in some music to start';
+    $('npTitle').textContent = 'Nothing playing'; $('npArtist').textContent = tracks.length ? 'Pick a song' : 'Add some music';
     $('npTile').textContent = '🌊'; $('npTile').style.background = '';
+    $('poTitle').textContent = 'Nothing playing'; $('poArtist').textContent = ''; $('poAlbum').textContent = '';
+    $('poArt').textContent = '🌊'; $('poArt').style.background = '';
   }
   $('previewBtn').disabled = !(t && nextIndex(true) >= 0 && currentIdx >= 0);
   updatePlayBtn(); renderTracks();
 }
 function updatePlanReadout(plan, nextTrack, live) {
-  const el = $('planReadout'); if (!el || !plan) return;
-  if (plan.fadeSec <= 0) { el.textContent = 'Transitions are off — tracks play back-to-back.'; return; }
-  const beats = plan.beats ? ' · ' + plan.beats + ' beats' : '';
-  el.textContent = (live ? 'Transitioning now → ' : 'Next transition → ') + nextTrack.title +
-    ' · fade ' + plan.fadeSec.toFixed(2) + 's' + beats + ' · ' + plan.curve.toLowerCase().replace('_', ' ') +
-    ' curve · ' + plan.reason.replace('deepwave-', '');
-}
-function renderTracks() {
-  const tb = $('trackList'); tb.innerHTML = '';
-  $('trackCount').textContent = tracks.length + (tracks.length === 1 ? ' track' : ' tracks');
-  $('sideCount').textContent = tracks.length;
-  $('djSetBtn').disabled = tracks.length < 2;
-  $('sideDjBtn').disabled = tracks.length < 2;
-  $('clearBtn').disabled = tracks.length === 0;
-  if (!tracks.length) {
-    tb.innerHTML = '<tr id="emptyRow"><td colspan="7" class="empty">No tracks yet — drop some audio files above, or load the demo tones to hear a transition instantly.</td></tr>';
+  const el = $('planReadout'); const chip = $('poPlanChip');
+  if (!plan) return;
+  if (plan.fadeSec <= 0) {
+    if (el) el.textContent = 'Transitions are off — tracks play back-to-back.';
+    if (chip) chip.textContent = 'Transitions off';
     return;
   }
-  tracks.forEach((t, i) => {
-    const tr = document.createElement('tr');
-    tr.className = 'track-row' + (i === currentIdx ? ' playing' : '');
-    const numCell = i === currentIdx
-      ? '<span class="playing-bars"><i></i><i></i><i></i></span>'
-      : (i + 1);
-    tr.innerHTML =
-      '<td class="t-num">' + numCell + '</td>' +
-      '<td><div class="t-title">' + esc(t.title) + '</div><div class="t-artist">' + esc(t.artist || 'Unknown artist') + '</div></td>' +
-      '<td>' + esc(t.album || '—') + '</td>' +
-      '<td>' + (t.bpm ? '<span class="tagchip">' + t.bpm + '</span>' : '—') + '</td>' +
-      '<td>' + (t.key ? '<span class="tagchip">' + esc(t.key) + '</span>' : '—') + '</td>' +
-      '<td class="t-time">' + fmtTime(t.duration) + '</td>' +
-      '<td><button class="row-remove" data-remove="' + i + '" aria-label="Remove track" title="Remove">✕</button></td>';
-    tr.addEventListener('click', (e) => {
-      if (e.target.closest('[data-remove]')) return;
-      if (i === currentIdx) togglePlay(); else playTrack(i);
-    });
-    tb.appendChild(tr);
-  });
-  tb.querySelectorAll('[data-remove]').forEach((btn) => btn.addEventListener('click', () => removeTrack(parseInt(btn.dataset.remove, 10))));
+  const beats = plan.beats ? ' · ' + plan.beats + ' beats' : '';
+  const txt = (live ? 'Transitioning now → ' : 'Next transition → ') + nextTrack.title +
+    ' · fade ' + plan.fadeSec.toFixed(2) + 's' + beats + ' · ' + plan.curve.toLowerCase().replace('_', ' ') +
+    ' curve · ' + plan.reason.replace('deepwave-', '');
+  if (el) el.textContent = txt;
+  if (chip) chip.textContent = (live ? 'Transitioning → ' : 'Next → ') + nextTrack.title + ' · ' + plan.fadeSec.toFixed(1) + 's fade';
 }
+/* ---------------- Convx-style rendering ---------------- */
+function songRowEl(t) {
+  const i = tracks.indexOf(t);
+  const row = document.createElement('div');
+  row.className = 'song-row' + (i === currentIdx ? ' playing' : '');
+  const liked = likedIds.has(t.id);
+  const badges = (t.bpm ? '<span class="tagchip">' + t.bpm + ' BPM</span>' : '') + (t.key ? '<span class="tagchip">' + esc(t.key) + '</span>' : '');
+  row.innerHTML =
+    '<div class="s-art" style="background:' + tileGradient(t) + '">' + (i === currentIdx ? '<span class="playing-bars"><i></i><i></i><i></i></span>' : esc(tileText(t))) + '</div>' +
+    '<div class="s-meta"><div class="s-title">' + esc(t.title) + badges + '</div>' +
+    '<div class="s-sub">' + esc(t.artist || 'Unknown artist') + (t.album ? ' • ' + esc(t.album) : '') + '</div></div>' +
+    '<button class="s-like" data-like="' + esc(t.id) + '" aria-label="Like" title="Like">' + (liked ? '❤️' : '🤍') + '</button>' +
+    '<span class="s-dur">' + fmtTime(t.duration) + '</span>' +
+    '<button class="s-remove" data-remove="' + i + '" aria-label="Remove" title="Remove">✕</button>';
+  row.addEventListener('click', (e) => {
+    if (e.target.closest('[data-like]') || e.target.closest('[data-remove]')) return;
+    if (i === currentIdx) togglePlay(); else playTrack(i);
+  });
+  return row;
+}
+function fillSongList(el, list, emptyMsg) {
+  if (!el) return;
+  el.innerHTML = '';
+  if (!list.length) { el.innerHTML = '<div class="empty">' + esc(emptyMsg || 'Nothing here yet.') + '</div>'; return; }
+  list.forEach((t) => el.appendChild(songRowEl(t)));
+  el.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(b.dataset.like); }));
+  el.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); removeTrack(parseInt(b.dataset.remove, 10)); }));
+}
+function albumGroups() {
+  const m = new Map();
+  tracks.forEach((t) => { const k = t.album || 'Unknown album'; if (!m.has(k)) m.set(k, { name: k, artist: t.artist || '', tracks: [] }); m.get(k).tracks.push(t); });
+  return [...m.values()];
+}
+function artistGroups() {
+  const m = new Map();
+  tracks.forEach((t) => { const k = t.artist || 'Unknown artist'; if (!m.has(k)) m.set(k, { name: k, tracks: [] }); m.get(k).tracks.push(t); });
+  return [...m.values()];
+}
+function groupCardEl(group, kind, inShelf) {
+  const card = document.createElement('div');
+  card.className = inShelf ? 'album-card' : 'grid-card';
+  const fake = { album: kind === 'album' ? group.name : '', title: group.name, artist: group.artist || group.name };
+  const artCls = kind === 'artist' && !inShelf ? 'artist-avatar' : 'album-art';
+  const sub = kind === 'album' ? (group.artist || '') : group.tracks.length + (group.tracks.length === 1 ? ' song' : ' songs');
+  card.innerHTML = '<div class="' + artCls + '" style="background:' + tileGradient(fake) + '">' + esc((group.name || '?')[0].toUpperCase()) + '</div>' +
+    '<div class="ac-title g-title">' + esc(group.name) + '</div><div class="ac-sub g-sub">' + esc(sub) + '</div>';
+  card.addEventListener('click', () => {
+    ui.filter = { type: kind, value: group.name };
+    ui.dest = 'songs';
+    showView('library');
+  });
+  return card;
+}
+function trackCardEl(t, inShelf) {
+  const card = document.createElement('div');
+  card.className = inShelf ? 'album-card' : 'grid-card';
+  card.innerHTML = '<div class="album-art" style="background:' + tileGradient(t) + '">' + esc(tileText(t)) + '</div>' +
+    '<div class="ac-title g-title">' + esc(t.title) + '</div><div class="ac-sub g-sub">' + esc(t.artist || 'Unknown artist') + '</div>';
+  card.addEventListener('click', () => { const i = tracks.indexOf(t); if (i === currentIdx) togglePlay(); else playTrack(i); });
+  return card;
+}
+function applyQueryFilter(list) {
+  let out = list;
+  if (ui.filter) out = out.filter((t) => ui.filter.type === 'album' ? (t.album || 'Unknown album') === ui.filter.value : (t.artist || 'Unknown artist') === ui.filter.value);
+  if (ui.query) {
+    const q = ui.query.toLowerCase();
+    out = out.filter((t) => ((t.title || '') + ' ' + (t.artist || '') + ' ' + (t.album || '')).toLowerCase().includes(q));
+  }
+  return out;
+}
+function renderHome() {
+  const h = new Date().getHours();
+  $('greeting').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const byId = new Map(tracks.map((t) => [t.id, t]));
+  const recent = historyIds.map((id) => byId.get(id)).filter(Boolean);
+  const recentList = (recent.length ? recent : tracks).slice(0, 8);
+  const recentRow = $('recentRow'); recentRow.innerHTML = '';
+  recentList.forEach((t) => recentRow.appendChild(trackCardEl(t, true)));
+  const quick = $('quickGrid'); quick.innerHTML = '';
+  tracks.slice(0, 8).forEach((t) => {
+    const i = tracks.indexOf(t);
+    const b = document.createElement('button');
+    b.className = 'quick-row'; b.type = 'button';
+    b.innerHTML = '<span class="q-art" style="background:' + tileGradient(t) + '">' + esc(tileText(t)) + '</span>' +
+      '<span class="q-meta"><span class="q-title">' + esc(t.title) + '</span><br/><span class="q-sub">' + esc(t.artist || 'Unknown artist') + '</span></span>';
+    b.addEventListener('click', () => { if (i === currentIdx) togglePlay(); else playTrack(i); });
+    quick.appendChild(b);
+  });
+  const albumRow = $('albumRow'); albumRow.innerHTML = '';
+  albumGroups().slice(0, 8).forEach((g) => albumRow.appendChild(groupCardEl(g, 'album', true)));
+  fillSongList($('homeSongList'), tracks.slice(0, 8), 'No songs yet — add your own music below.');
+}
+function renderLibrary() {
+  const byId = new Map(tracks.map((t) => [t.id, t]));
+  const liked = tracks.filter((t) => likedIds.has(t.id));
+  const history = historyIds.map((id) => byId.get(id)).filter(Boolean);
+  const files = tracks.filter((t) => !t.demoDef);
+  const albums = albumGroups(), artists = artistGroups();
+  const setCount = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  setCount('countLiked', liked.length + (liked.length === 1 ? ' song' : ' songs'));
+  setCount('countHistory', history.length + (history.length === 1 ? ' song' : ' songs'));
+  setCount('countSongs', tracks.length + (tracks.length === 1 ? ' song' : ' songs'));
+  setCount('countAlbums', albums.length + (albums.length === 1 ? ' album' : ' albums'));
+  setCount('countArtists', artists.length + (artists.length === 1 ? ' artist' : ' artists'));
+  setCount('countFiles', files.length + (files.length === 1 ? ' song' : ' songs'));
+  document.querySelectorAll('#destList [data-dest]').forEach((r) => r.classList.toggle('selected', r.dataset.dest === ui.dest));
+  $('clearBtn').disabled = tracks.length === 0;
+  const chip = $('albumFilterChip');
+  if (ui.filter) { chip.hidden = false; chip.textContent = (ui.filter.type === 'album' ? '💿 ' : '🎤 ') + ui.filter.value + ' ✕'; }
+  else chip.hidden = true;
+  const grid = $('libraryGrid'), list = $('libraryList');
+  const titles = { liked: 'Liked songs', history: 'History', songs: 'Songs', albums: 'Albums', artists: 'Artists', files: 'Your files' };
+  $('destTitle').textContent = titles[ui.dest] || 'Songs';
+  if (ui.dest === 'albums' || ui.dest === 'artists') {
+    const groups = ui.dest === 'albums' ? albums : artists;
+    $('destSub').textContent = groups.length + (groups.length === 1 ? ' item' : ' items');
+    list.hidden = true; grid.hidden = false; grid.innerHTML = '';
+    if (!groups.length) grid.innerHTML = '<div class="empty">Nothing here yet.</div>';
+    groups.forEach((g) => grid.appendChild(groupCardEl(g, ui.dest === 'albums' ? 'album' : 'artist', false)));
+    return;
+  }
+  grid.hidden = true; list.hidden = false;
+  let items = tracks, emptyMsg = 'No songs here yet.';
+  if (ui.dest === 'liked') { items = liked; emptyMsg = 'Songs you like will live here — tap 🤍 on any song.'; }
+  else if (ui.dest === 'history') { items = history; emptyMsg = 'Songs you play will show up here.'; }
+  else if (ui.dest === 'files') { items = files; emptyMsg = 'No files of your own yet — use “Add music” above.'; }
+  else items = applyQueryFilter(tracks);
+  $('destSub').textContent = items.length + (items.length === 1 ? ' song' : ' songs') + (ui.query ? ' · matching “' + ui.query + '”' : '');
+  fillSongList(list, items, emptyMsg);
+}
+function renderQueue() {
+  const el = $('queueList'); if (!el) return;
+  if (currentIdx < 0) { fillSongList(el, [], 'Play a song to see the queue.'); return; }
+  const upcoming = [];
+  for (let i = currentIdx + 1; i < tracks.length; i++) upcoming.push(tracks[i]);
+  if (repeatMode === 1) for (let i = 0; i < currentIdx; i++) upcoming.push(tracks[i]);
+  fillSongList(el, upcoming, 'Nothing up next — this is the last song.');
+}
+function renderTracks() {
+  renderHome();
+  renderLibrary();
+  renderQueue();
+}
+/* view switching (Convx tabs: Home | Library, plus Transitions page) */
+function showView(view) {
+  ui.tab = view;
+  $('homeView').hidden = view !== 'home';
+  $('libraryView').hidden = view !== 'library';
+  $('transitionsView').hidden = view !== 'transitions';
+  $('tabHome').classList.toggle('active', view === 'home');
+  $('tabLibrary').classList.toggle('active', view === 'library');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderTracks();
+}
+function openPlayer() { if (currentIdx >= 0) $('playerOverlay').hidden = false; }
+function closePlayer() { $('playerOverlay').hidden = true; }
+function openTransitions() { closePlayer(); showView('transitions'); }
 async function removeTrack(idx) {
   const t = tracks[idx]; if (!t) return;
   if (idx === currentIdx) { decks.forEach((d) => { try { d.pause(); } catch (e) {} }); cancelFade(); currentIdx = -1; isPlaying = false; }
   else if (idx < currentIdx) currentIdx--;
   tracks.splice(idx, 1);
+  if (!tracks.length) { try { localStorage.setItem('deepwave-web-cleared-v1', '1'); } catch (e) {} }
   DB.del(t.id);
   if (t._url) { URL.revokeObjectURL(t._url); t._url = null; }
   onTrackChanged(); toast('Removed “' + t.title + '”');
@@ -508,13 +684,17 @@ function tick() {
       const n = nextIndex(false);
       if (n >= 0 && n !== currentIdx) {
         const plan = planTransition(t, tracks[n], dur, albumSequential(currentIdx, n));
+        const nextT = tracks[n];
+        if (nextT.demoDef && !nextT.blob) ensureDemoBlob(nextT).catch(() => {}); // render ahead of the fade
         const key = currentIdx + '>' + n + '|' + plan.fadeSec.toFixed(2) + '|' + settings.mode + settings.preset;
         if (key !== lastPlanKey) { lastPlanKey = key; updatePlanReadout(plan, tracks[n], false); }
         if (plan.fadeSec > 0 && deck.currentTime >= plan.startAt) startFade(n, plan);
       }
     }
     if (!seeking) {
-      $('seekRange').value = Math.round(deck.currentTime / dur * 1000);
+      const frac = Math.round(deck.currentTime / dur * 1000);
+      $('seekRange').value = frac;
+      const poSeek = $('poSeek'); if (poSeek) poSeek.value = frac;
       const sec = Math.floor(deck.currentTime);
       if (sec !== lastSecond) { lastSecond = sec; $('curTime').textContent = fmtTime(deck.currentTime); $('durTime').textContent = fmtTime(dur); }
     }
@@ -545,47 +725,117 @@ async function addFiles(fileList, label) {
   if (currentIdx < 0 && added.length) { /* stay paused — user presses play */ }
 }
 
-/* Demo tones: generated in-browser so anyone can hear a transition instantly */
-function synthToneBlob(freqs, bpmValue) {
-  const sr = 22050, dur = 14, n = Math.floor(sr * dur);
-  const data = new Int16Array(n);
-  const noteLen = 60 / (bpmValue || 120); // one note per beat
-  freqs.forEach((f, i) => { /* placeholder to keep structure clear */ });
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const seg = Math.floor(t / noteLen), local = t - seg * noteLen;
-    const f = freqs[seg % freqs.length];
-    const env = Math.exp(-2.2 * local / noteLen);
-    const bass = freqs[0] / 2 * (1 + 0 * i);
-    let s = Math.sin(2 * Math.PI * f * t) * 0.5 * env + Math.sin(2 * Math.PI * f * 2 * t) * 0.18 * env * env;
-    s += Math.sin(2 * Math.PI * bass * t) * 0.22 * (0.6 + 0.4 * Math.exp(-local));
-    const edge = Math.min(1, t / 0.25, (dur - t) / 0.35);
-    data[i] = clamp(s * edge, -1, 1) * 32767;
-  }
+/* ---------------- Built-in Demo Library (real synthesized songs) ---------------- */
+const DEMO_BARS = 16;
+const DEMO_SONGS = [
+  { n: 1, title: 'Midnight Drive', artist: 'Neon Coast', album: 'Midnight Drive', bpm: 118, key: 'Am', seed: 11, dance: true, scale: 'min', melodyMidi: 69, chords: [[57, 'min'], [53, 'maj'], [60, 'maj'], [55, 'maj']] },
+  { n: 2, title: 'Neon Skyline', artist: 'Neon Coast', album: 'Midnight Drive', bpm: 122, key: 'C', seed: 23, dance: true, scale: 'maj', melodyMidi: 72, chords: [[60, 'maj'], [55, 'maj'], [57, 'min'], [53, 'maj']] },
+  { n: 3, title: 'Salt & Sun', artist: 'Coral Club', album: 'Sunset Loops', bpm: 104, key: 'G', seed: 37, dance: false, scale: 'maj', melodyMidi: 67, chords: [[55, 'maj'], [50, 'maj'], [52, 'min'], [48, 'maj']] },
+  { n: 4, title: 'Golden Hour', artist: 'Coral Club', album: 'Sunset Loops', bpm: 108, key: 'Em', seed: 41, dance: false, scale: 'min', melodyMidi: 64, chords: [[52, 'min'], [48, 'maj'], [55, 'maj'], [50, 'maj']] },
+  { n: 5, title: 'Slow Tide', artist: 'VirrTech Studio', album: 'Deep Focus', bpm: 92, key: 'F', seed: 53, dance: false, scale: 'maj', melodyMidi: 65, chords: [[53, 'maj'], [48, 'maj'], [50, 'min'], [58, 'maj']] },
+  { n: 6, title: 'Night Paper', artist: 'VirrTech Studio', album: 'Deep Focus', bpm: 96, key: 'Dm', seed: 67, dance: false, scale: 'min', melodyMidi: 62, chords: [[50, 'min'], [58, 'maj'], [53, 'maj'], [48, 'maj']] },
+  { n: 7, title: 'Afterglow', artist: 'Neon Coast', album: 'Afterglow', bpm: 124, key: 'G', seed: 71, dance: true, scale: 'maj', melodyMidi: 67, chords: [[55, 'maj'], [52, 'min'], [48, 'maj'], [50, 'maj']] },
+  { n: 8, title: 'City Lights', artist: 'Neon Coast', album: 'Afterglow', bpm: 121, key: 'C', seed: 83, dance: true, scale: 'maj', melodyMidi: 72, chords: [[60, 'maj'], [57, 'min'], [53, 'maj'], [55, 'maj']] },
+];
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function demoDuration(def) { return DEMO_BARS * 4 * 60 / def.bpm; }
+function wavEncode(buffer) {
+  const data = buffer.getChannelData(0); const sr = buffer.sampleRate; const n = data.length;
   const buf = new ArrayBuffer(44 + n * 2); const v = new DataView(buf);
   const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   wstr(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); wstr(8, 'WAVEfmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
   wstr(36, 'data'); v.setUint32(40, n * 2, true);
-  data.forEach((s, i) => v.setInt16(44 + i * 2, s, true));
+  for (let i = 0; i < n; i++) { const s = clamp(data[i], -1, 1); v.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true); }
   return new Blob([buf], { type: 'audio/wav' });
 }
-function loadDemoTones() {
-  const demos = [
-    { title: 'Demo Tone — Sunrise', freqs: [261.6, 329.6, 392.0, 523.3, 392.0, 329.6], bpm: 120, key: 'C' },
-    { title: 'Demo Tone — Ocean', freqs: [220.0, 261.6, 329.6, 440.0, 329.6, 261.6], bpm: 122, key: 'Am' },
-    { title: 'Demo Tone — Horizon', freqs: [196.0, 246.9, 293.7, 392.0, 293.7, 246.9], bpm: 124, key: 'G' },
-  ];
-  demos.forEach((d) => {
-    const blob = synthToneBlob(d.freqs, d.bpm);
-    tracks.push({ id: uid(), title: d.title, artist: 'DeepWave Demo', album: 'Demo Tones', genre: 'Demo', bpm: d.bpm, key: d.key, duration: 14, blob, _url: null });
-  });
-  renderTracks();
-  toast('Demo tones loaded — press play, then Next, and hear the crossfade at the end of a track.');
-  document.querySelector('#player').scrollIntoView({ behavior: 'smooth' });
+async function renderDemoSong(def) {
+  const sr = 22050, spb = 60 / def.bpm, barDur = spb * 4, dur = barDur * DEMO_BARS;
+  const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(sr * dur), sr);
+  const master = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+  master.connect(comp); comp.connect(ctx.destination);
+  master.gain.setValueAtTime(0.0001, 0);
+  master.gain.exponentialRampToValueAtTime(0.9, Math.min(0.8, dur * 0.05));
+  master.gain.setValueAtTime(0.9, Math.max(0, dur - 1.6));
+  master.gain.exponentialRampToValueAtTime(0.0001, dur);
+  const noiseBuf = ctx.createBuffer(1, sr, sr); const nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const rand = mulberry32(def.seed * 7919);
+  function tone(freq, t0, durN, type, peak) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.06, durN * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + durN);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + durN + 0.05);
+  }
+  function noiseHit(t0, durN, filterType, freq, peak) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
+    if (filterType === 'bandpass') f.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(peak, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + durN);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0); src.stop(t0 + durN + 0.05);
+  }
+  function kick(t0) {
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(130, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + 0.12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.55, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.3);
+  }
+  const scale = def.scale === 'min' ? [0, 3, 5, 7, 10, 12, 15, 17] : [0, 2, 4, 7, 9, 12, 14, 16];
+  let walk = 3;
+  for (let b = 0; b < DEMO_BARS; b++) {
+    const tBar = b * barDur; const chord = def.chords[b % def.chords.length];
+    const rootMidi = chord[0], type = chord[1];
+    const third = type === 'min' ? 3 : 4;
+    [rootMidi, rootMidi + third, rootMidi + 7].forEach((m) => {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = midiFreq(m);
+      const g = ctx.createGain(); const pk = 0.045;
+      g.gain.setValueAtTime(0.0001, tBar);
+      g.gain.exponentialRampToValueAtTime(pk, tBar + barDur * 0.18);
+      g.gain.setValueAtTime(pk, tBar + barDur * 0.75);
+      g.gain.exponentialRampToValueAtTime(0.0001, tBar + barDur * 0.98);
+      o.connect(g); g.connect(master); o.start(tBar); o.stop(tBar + barDur + 0.05);
+    });
+    for (let e = 0; e < 8; e++) {
+      const oct = (e % 4 === 3) ? 12 : 0;
+      tone(midiFreq(rootMidi - 12 + oct), tBar + e * spb / 2, spb * 0.46, 'sine', 0.20);
+    }
+    (def.dance ? [0, 1, 2, 3] : [0, 2]).forEach((bt) => kick(tBar + bt * spb));
+    if (def.bpm >= 100) { noiseHit(tBar + spb, spb * 0.4, 'bandpass', 1800, 0.10); noiseHit(tBar + 3 * spb, spb * 0.4, 'bandpass', 1800, 0.10); }
+    for (let e = 1; e < 8; e += 2) noiseHit(tBar + e * spb / 2, 0.05, 'highpass', 7000, 0.045);
+    for (let e = 0; e < 8; e++) {
+      if (rand() < (def.dance ? 0.35 : 0.55)) continue;
+      walk = clamp(walk + (rand() < 0.5 ? -1 : 1) * (rand() < 0.25 ? 2 : 1), 0, scale.length - 1);
+      tone(midiFreq(def.melodyMidi + scale[walk]), tBar + e * spb / 2, spb * 0.9, 'triangle', 0.11);
+    }
+  }
+  const buffer = await ctx.startRendering();
+  return wavEncode(buffer);
 }
-
+function ensureDemoBlob(track) {
+  if (track.blob) return Promise.resolve(track.blob);
+  if (!track._genPromise) {
+    track._genPromise = renderDemoSong(track.demoDef).then((blob) => { track.blob = blob; track._genPromise = null; return blob; });
+  }
+  return track._genPromise;
+}
+function seedDemoTracks() {
+  return DEMO_SONGS.map((def) => ({
+    id: 'demo-' + def.n, title: def.title, artist: def.artist, album: def.album,
+    bpm: def.bpm, key: def.key, genre: 'Demo Library', duration: demoDuration(def),
+    blob: null, _url: null, _genPromise: null, demoDef: def,
+  }));
+}
+async function pregenerateDemos(list) {
+  for (const t of list) { if (t.demoDef && !t.blob) { try { await ensureDemoBlob(t); } catch (e) {} } }
+}
 /* ---------------- DJ set ordering ---------------- */
 function applyDjSet() {
   if (tracks.length < 2) return;
@@ -593,7 +843,7 @@ function applyDjSet() {
   const currentId = currentIdx >= 0 ? tracks[currentIdx].id : null;
   tracks = djOrder(tracks);
   if (currentId) currentIdx = tracks.findIndex((t) => t.id === currentId);
-  shuffle = false; $('shuffleBtn').classList.remove('on');
+  shuffle = false; $('poShuffle').classList.remove('on');
   lastPlanKey = '';
   onTrackChanged();
   toast('✨ DeepWave DJ Set applied — queue ordered for smooth tempo & key flow.');
@@ -612,39 +862,81 @@ function wire() {
 
   $('browseBtn').addEventListener('click', (e) => { e.stopPropagation(); $('fileInput').click(); });
   $('folderBtn').addEventListener('click', (e) => { e.stopPropagation(); $('folderInput').click(); });
-  $('demoBtn').addEventListener('click', (e) => { e.stopPropagation(); loadDemoTones(); });
-  $('sideAddBtn').addEventListener('click', () => $('fileInput').click());
+  $('addBtnTop').addEventListener('click', () => $('fileInput').click());
+  $('addFilesDestBtn').addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
   $('folderInput').addEventListener('change', (e) => { addFiles(e.target.files, 'folder'); e.target.value = ''; });
 
-  $('playBtn').addEventListener('click', togglePlay);
-  $('nextBtn').addEventListener('click', () => { const n = nextIndex(true); if (n >= 0) playTrack(n, { autoplay: isPlaying || currentIdx >= 0 }); });
-  $('prevBtn').addEventListener('click', () => {
+  /* tabs + views */
+  $('tabHome').addEventListener('click', () => showView('home'));
+  $('tabLibrary').addEventListener('click', () => showView('library'));
+  document.querySelectorAll('.see-all').forEach((b) => b.addEventListener('click', () => { ui.dest = b.dataset.goto; showView('library'); }));
+  $('destList').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-dest]');
+    if (row) { ui.dest = row.dataset.dest; renderTracks(); }
+  });
+  $('transitionsBtnTop').addEventListener('click', openTransitions);
+  $('destTransitionsBtn').addEventListener('click', openTransitions);
+  $('poTransitionsBtn').addEventListener('click', openTransitions);
+  $('backFromTransitions').addEventListener('click', () => showView('library'));
+  ['installBtnTop', 'installRowBtn', 'footInstallBtn'].forEach((id) => { const el = $(id); if (el) el.addEventListener('click', installApp); });
+  $('djSetBtn').addEventListener('click', () => { if (tracks.length < 2) toast('Add at least two songs first — then I\'ll order them like a DJ set.'); else applyDjSet(); });
+  $('albumFilterChip').addEventListener('click', () => { ui.filter = null; renderTracks(); });
+
+  /* search (Convx search overlay behaviour: typing jumps to filtered Songs) */
+  $('searchInput').addEventListener('input', (e) => {
+    ui.query = e.target.value.trim();
+    if (ui.query) { ui.dest = 'songs'; if (ui.tab !== 'library') showView('library'); else renderTracks(); }
+    else renderTracks();
+  });
+  $('searchFab').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); $('searchInput').focus(); });
+
+  /* transport (mini-player + full player share handlers) */
+  document.querySelectorAll('.play-toggle').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); }));
+  const onNext = () => { const n = nextIndex(true); if (n >= 0) playTrack(n, { autoplay: isPlaying || currentIdx >= 0 }); };
+  const onPrev = () => {
     const d = decks[activeDeck];
     if (d && d.currentTime > 3) { d.currentTime = 0; return; }
     if (currentIdx > 0) playTrack(currentIdx - 1, { autoplay: isPlaying || currentIdx >= 0 });
-  });
-  $('shuffleBtn').addEventListener('click', () => { shuffle = !shuffle; $('shuffleBtn').classList.toggle('on', shuffle); toast('Shuffle ' + (shuffle ? 'on' : 'off')); });
-  $('repeatBtn').addEventListener('click', () => {
+  };
+  $('nextBtn').addEventListener('click', (e) => { e.stopPropagation(); onNext(); });
+  $('poNext').addEventListener('click', onNext);
+  $('prevBtn').addEventListener('click', (e) => { e.stopPropagation(); onPrev(); });
+  $('poPrev').addEventListener('click', onPrev);
+  $('poShuffle').addEventListener('click', () => { shuffle = !shuffle; $('poShuffle').classList.toggle('on', shuffle); toast('Shuffle ' + (shuffle ? 'on' : 'off')); });
+  $('poRepeat').addEventListener('click', () => {
     repeatMode = (repeatMode + 1) % 3;
     const names = ['off', 'all', 'one'];
-    $('repeatBtn').classList.toggle('on', repeatMode !== 0);
-    $('repeatBtn').title = 'Repeat: ' + names[repeatMode];
-    $('repeatBtn').textContent = repeatMode === 2 ? '🔂' : '🔁';
+    $('poRepeat').classList.toggle('on', repeatMode !== 0);
+    $('poRepeat').title = 'Repeat: ' + names[repeatMode];
+    $('poRepeat').textContent = repeatMode === 2 ? '🔂' : '🔁';
+    lastPlanKey = ''; renderQueue();
     toast('Repeat: ' + names[repeatMode]);
   });
-  $('volumeRange').addEventListener('input', () => { readSettingsFromUI(); if (!fade) decks.forEach((d) => { try { d.volume = settings.volume; } catch (e) {} }); });
-  $('seekRange').addEventListener('input', () => {
-    seeking = true;
-    const d = decks[activeDeck];
-    if (d && isFinite(d.duration) && d.duration > 0) { cancelFade(); d.currentTime = $('seekRange').value / 1000 * d.duration; }
-  });
-  $('seekRange').addEventListener('change', () => { seeking = false; });
+  const wireSeek = (input) => {
+    input.addEventListener('input', () => {
+      seeking = true;
+      const d = decks[activeDeck];
+      if (d && isFinite(d.duration) && d.duration > 0) { cancelFade(); d.currentTime = input.value / 1000 * d.duration; }
+    });
+    input.addEventListener('change', () => { seeking = false; });
+  };
+  wireSeek($('seekRange')); wireSeek($('poSeek'));
+  $('poVolume').addEventListener('input', () => { readSettingsFromUI(); if (!fade) decks.forEach((d) => { try { d.volume = settings.volume; } catch (e) {} }); });
 
+  /* full player */
+  $('poOpenBtn').addEventListener('click', (e) => { e.stopPropagation(); openPlayer(); });
+  $('npMetaTap').addEventListener('click', openPlayer);
+  $('npMetaTap').addEventListener('keydown', (e) => { if (e.key === 'Enter') openPlayer(); });
+  $('npTile').addEventListener('click', openPlayer);
+  $('poClose').addEventListener('click', closePlayer);
+  $('poLike').addEventListener('click', () => { const t = tracks[currentIdx]; if (t) toggleLike(t.id); });
+  $('poQueueBtn').addEventListener('click', () => { const p = $('queuePanel'); p.hidden = !p.hidden; if (!p.hidden) renderQueue(); });
+
+  /* transition settings */
   ['modeSel', 'fadeRange', 'beatSyncToggle', 'smoothToggle'].forEach((id) => $(id).addEventListener('change', () => { readSettingsFromUI(); lastPlanKey = ''; }));
   document.querySelectorAll('input[name="preset"]').forEach((r) => r.addEventListener('change', () => { readSettingsFromUI(); lastPlanKey = ''; }));
   $('fadeRange').addEventListener('input', () => { $('fadeValue').textContent = parseFloat($('fadeRange').value).toFixed(1) + 's'; });
-
   $('previewBtn').addEventListener('click', () => {
     const d = decks[activeDeck]; const t = tracks[currentIdx];
     const n = nextIndex(true);
@@ -655,18 +947,19 @@ function wire() {
     if (d.paused) { d.play().catch(() => {}); isPlaying = true; updatePlayBtn(); }
     toast('Previewing the transition into “' + tracks[n].title + '”…');
   });
-  $('djSetBtn').addEventListener('click', applyDjSet);
-  $('sideDjBtn').addEventListener('click', applyDjSet);
   $('clearBtn').addEventListener('click', () => {
     if (!tracks.length) return;
     stopPlayback();
     tracks.forEach((t) => { if (t._url) URL.revokeObjectURL(t._url); });
-    tracks = []; DB.clear(); renderTracks(); onTrackChanged();
+    tracks = []; DB.clear();
+    try { localStorage.setItem('deepwave-web-cleared-v1', '1'); } catch (e) {}
+    onTrackChanged();
     toast('Library cleared from this browser.');
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); togglePlay(); }
+    if (e.key === 'Escape' && !$('playerOverlay').hidden) closePlayer();
   });
 
   if ('mediaSession' in navigator) {
@@ -677,7 +970,6 @@ function wire() {
     navigator.mediaSession.setActionHandler('seekto', (d) => { const deck = decks[activeDeck]; if (deck && d.seekTime != null) deck.currentTime = d.seekTime; });
   }
 }
-
 /* ---------------- PWA: install + service worker ---------------- */
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
@@ -689,7 +981,7 @@ function installApp() {
     toast('Desktop install: in Chrome/Edge open ⋮ menu → “Install DeepWave” (or “Add to desktop”). On this page the install icon appears in the address bar.', 5000);
   }
 }
-['heroInstallBtn', 'sideInstallBtn', 'cardInstallBtn'].forEach((id) => { const el = $(id); if (el) el.addEventListener('click', installApp); });
+/* install buttons are wired in wire() */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -703,7 +995,15 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const saved = await DB.all();
     saved.forEach((t) => tracks.push({ ...t, _url: null }));
   }
+  /* Built-in Demo Library — ready to play on first visit (until the user clears the library). */
+  let cleared = false;
+  try { cleared = !!localStorage.getItem('deepwave-web-cleared-v1'); } catch (e) {}
+  if (!cleared) {
+    const demos = seedDemoTracks();
+    tracks = [...demos, ...tracks];
+    setTimeout(() => { pregenerateDemos(demos).catch(() => {}); }, 1200);
+  }
   renderTracks(); onTrackChanged(); updatePlayBtn();
   requestAnimationFrame(tick);
-  if (tracks.length) toast('Welcome back — ' + tracks.length + ' track(s) restored from your DeepWave library.');
+  if (tracks.some((t) => !t.demoDef)) toast('Welcome back — your library is restored. 🎵');
 })();

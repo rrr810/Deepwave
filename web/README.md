@@ -33,7 +33,7 @@ Any static host (Netlify, Cloudflare Pages, GitHub Pages serving `web/`) works i
 - **DJ Set:** greedy ordering ported from `DeepWaveDjSetPlanner` (tempo folded-ratio closeness, circle-of-fifths key harmony incl. Camelot notation, same-artist spacing), seeded near the median tempo.
 - **Tags:** minimal ID3v2 / ID3v1 / FLAC-Vorbis reader (title, artist, album, BPM, key) — beat sync on web uses embedded BPM tags, since browsers don't run Android's on-device analysis.
 - **Library:** files are stored as blobs in IndexedDB, so your playlist survives reloads. Nothing is uploaded anywhere. Settings persist in `localStorage`.
-- **Demo tones:** three short synthesized WAVs generated in-browser (with BPM/key metadata) so anyone can hear a transition without files handy.
+- **Demo Library:** 8 built-in songs (4 albums, 3 artists) synthesized in-browser with `OfflineAudioContext` (pad chords, bass, drums, seeded melodies) and rendered to WAV on demand — ready to play on first visit, with BPM/key metadata so beat sync, gapless album play-through and DJ Set ordering all work on them.
 - **Media Session API:** lock-screen / OS media controls hook into the same transport.
 
 ## Honest limits vs. the Android app
@@ -45,7 +45,7 @@ Any static host (Netlify, Cloudflare Pages, GitHub Pages serving `web/`) works i
 
 ## Files
 
-- `index.html` — landing + player UI (platform cards, library, transition settings)
+- `index.html` — Convx-style UI: Home shelves (Recently played / Jump back in / albums / songs), Library destinations (Liked, History, Songs, Albums, Artists, Your files), floating mini-player + glass tab bar, full now-playing player, Song Transitions page
 - `styles.css` — DeepWave dark theme (matching the Android icon palette)
 - `app.js` — engine, planner port, DJ ordering, tag reader, IndexedDB library
 - `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` — PWA (desktop install + offline shell)
