@@ -241,9 +241,9 @@ function toggleLike(id) {
 /* UI view state */
 const ui = { tab: 'home', dest: 'songs', query: '', filter: null /* {type:'album'|'artist', value} */ };
 
-function trackURL(t) { if (!t._url && t.blob) t._url = URL.createObjectURL(t.blob); return t._url; }
+function trackURL(t) { if (t.streamUrl) return t.streamUrl; if (!t._url && t.blob) t._url = URL.createObjectURL(t.blob); return t._url; }
 function tileHue(t) { let h = 0; const s = t.album || t.title || ''; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
-function tileGradient(t) { const h = tileHue(t); return 'linear-gradient(135deg,hsl(' + h + ' 72% 52%),hsl(' + ((h + 55) % 360) + ' 78% 38%))'; }
+function tileGradient(t) { const h = tileHue(t); return 'linear-gradient(150deg,hsl(' + h + ' 13% 30%),hsl(' + ((h + 40) % 360) + ' 15% 16%))'; }
 function tileText(t) { const s = (t.title || '?').trim(); return (s[0] || '?').toUpperCase(); }
 
 /* ---------------- transition planner (Android port) ---------------- */
@@ -450,6 +450,7 @@ function handleEnded(deckIdx) {
   playTrack(n);
 }
 decks.forEach((d, i) => d.addEventListener('ended', () => handleEnded(i)));
+decks.forEach((d, i) => d.addEventListener('error', () => { if (i === activeDeck && currentIdx >= 0 && tracks[currentIdx] && tracks[currentIdx].streamUrl) toast('Could not load that stream — check your connection.'); }));
 
 /* ---------------- UI updates ---------------- */
 function updatePlayBtn() {
@@ -466,10 +467,11 @@ function onTrackChanged() {
     $('poTitle').textContent = t.title;
     $('poArtist').textContent = t.artist || 'Unknown artist';
     $('poAlbum').textContent = t.album || '';
+    $('poTopLabel').textContent = (t.album || 'DeepWave').toUpperCase();
     const art = $('poArt'); art.textContent = tileText(t); art.style.background = tileGradient(t);
     $('playerOverlay').style.setProperty('--po-hue', tileHue(t));
     const liked = likedIds.has(t.id);
-    $('poLike').innerHTML = (liked ? '❤️' : '🤍') + ' <span>' + (liked ? 'Liked' : 'Like') + '</span>';
+    $('poLike').innerHTML = (liked ? '\u2665' : '\u2661') + ' <span>' + (liked ? 'Liked' : 'Like') + '</span>';
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || '', album: t.album || '' });
@@ -500,19 +502,19 @@ function updatePlanReadout(plan, nextTrack, live) {
   if (chip) chip.textContent = (live ? 'Transitioning → ' : 'Next → ') + nextTrack.title + ' · ' + plan.fadeSec.toFixed(1) + 's fade';
 }
 /* ---------------- Convx-style rendering ---------------- */
-function songRowEl(t) {
+function songRowEl(t, pos) {
   const i = tracks.indexOf(t);
   const row = document.createElement('div');
   row.className = 'song-row' + (i === currentIdx ? ' playing' : '');
   const liked = likedIds.has(t.id);
-  const badges = (t.bpm ? '<span class="tagchip">' + t.bpm + ' BPM</span>' : '') + (t.key ? '<span class="tagchip">' + esc(t.key) + '</span>' : '');
+  const extras = [t.bpm ? t.bpm + ' BPM' : '', t.key || ''].filter(Boolean).join(' \u2022 ');
   row.innerHTML =
-    '<div class="s-art" style="background:' + tileGradient(t) + '">' + (i === currentIdx ? '<span class="playing-bars"><i></i><i></i><i></i></span>' : esc(tileText(t))) + '</div>' +
-    '<div class="s-meta"><div class="s-title">' + esc(t.title) + badges + '</div>' +
-    '<div class="s-sub">' + esc(t.artist || 'Unknown artist') + (t.album ? ' • ' + esc(t.album) : '') + '</div></div>' +
-    '<button class="s-like" data-like="' + esc(t.id) + '" aria-label="Like" title="Like">' + (liked ? '❤️' : '🤍') + '</button>' +
+    '<span class="s-num">' + (i === currentIdx ? '<span class="playing-bars"><i></i><i></i><i></i></span>' : (pos + 1)) + '</span>' +
+    '<div class="s-meta"><div class="s-title">' + esc(t.title) + '</div>' +
+    '<div class="s-sub">' + esc(t.artist || 'Unknown artist') + (extras ? ' \u2022 ' + esc(extras) : '') + '</div></div>' +
+    '<button class="s-like' + (liked ? ' liked' : '') + '" data-like="' + esc(t.id) + '" aria-label="Like" title="Like">' + (liked ? '\u2665' : '\u2661') + '</button>' +
     '<span class="s-dur">' + fmtTime(t.duration) + '</span>' +
-    '<button class="s-remove" data-remove="' + i + '" aria-label="Remove" title="Remove">✕</button>';
+    '<button class="s-remove" data-remove="' + i + '" aria-label="Remove" title="Remove">\u22ee</button>';
   row.addEventListener('click', (e) => {
     if (e.target.closest('[data-like]') || e.target.closest('[data-remove]')) return;
     if (i === currentIdx) togglePlay(); else playTrack(i);
@@ -523,7 +525,7 @@ function fillSongList(el, list, emptyMsg) {
   if (!el) return;
   el.innerHTML = '';
   if (!list.length) { el.innerHTML = '<div class="empty">' + esc(emptyMsg || 'Nothing here yet.') + '</div>'; return; }
-  list.forEach((t) => el.appendChild(songRowEl(t)));
+  list.forEach((t, idx) => el.appendChild(songRowEl(t, idx)));
   el.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(b.dataset.like); }));
   el.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); removeTrack(parseInt(b.dataset.remove, 10)); }));
 }
@@ -826,12 +828,18 @@ function ensureDemoBlob(track) {
   }
   return track._genPromise;
 }
+const FREE_SONGS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+  id: 'free-' + n, title: 'SoundHelix Song ' + n, artist: 'T. Sch\u00fcrger', album: 'SoundHelix Examples',
+  bpm: null, key: '', genre: 'Electronic', duration: null, blob: null, _url: null,
+  streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-' + n + '.mp3',
+}));
 function seedDemoTracks() {
-  return DEMO_SONGS.map((def) => ({
+  const synth = DEMO_SONGS.map((def) => ({
     id: 'demo-' + def.n, title: def.title, artist: def.artist, album: def.album,
     bpm: def.bpm, key: def.key, genre: 'Demo Library', duration: demoDuration(def),
     blob: null, _url: null, _genPromise: null, demoDef: def,
   }));
+  return [...FREE_SONGS, ...synth];
 }
 async function pregenerateDemos(list) {
   for (const t of list) { if (t.demoDef && !t.blob) { try { await ensureDemoBlob(t); } catch (e) {} } }
@@ -930,6 +938,7 @@ function wire() {
   $('npMetaTap').addEventListener('keydown', (e) => { if (e.key === 'Enter') openPlayer(); });
   $('npTile').addEventListener('click', openPlayer);
   $('poClose').addEventListener('click', closePlayer);
+  $('poCenter').addEventListener('click', togglePlay);
   $('poLike').addEventListener('click', () => { const t = tracks[currentIdx]; if (t) toggleLike(t.id); });
   $('poQueueBtn').addEventListener('click', () => { const p = $('queuePanel'); p.hidden = !p.hidden; if (!p.hidden) renderQueue(); });
 
