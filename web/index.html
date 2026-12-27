@@ -16,10 +16,10 @@
 <header class="topbar">
   <div class="brand">
     <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="6"  y="20" width="6" height="14" rx="3" fill="#7DD3FC"/>
-      <rect x="15" y="10" width="6" height="28" rx="3" fill="#22D3EE"/>
-      <rect x="24" y="16" width="6" height="20" rx="3" fill="#38BDF8"/>
-      <rect x="33" y="6"  width="6" height="34" rx="3" fill="#3B82F6"/>
+      <rect x="6"  y="20" width="6" height="14" rx="3" fill="#8A8A8A"/>
+      <rect x="15" y="10" width="6" height="28" rx="3" fill="#B5B5B5"/>
+      <rect x="24" y="16" width="6" height="20" rx="3" fill="#D9D9D9"/>
+      <rect x="33" y="6"  width="6" height="34" rx="3" fill="#FFFFFF"/>
     </svg>
     <div class="brand-text">
       <span class="brand-name">DeepWave</span>
@@ -64,7 +64,7 @@
     </div>
 
     <p class="foot-note">DeepWave by <strong>VirrTech</strong> · Web player with DeepWave transitions · <a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Get the Android app</a> · <button id="footInstallBtn" class="link-btn" type="button">Install desktop app</button></p>
-    <p class="foot-note dim">Demo Library is a built-in DeepWave showcase set (synthesized in your browser). DeepWave is a VirrTech fork of Convx (GPL-3.0) — libraries play your files, nothing is uploaded.</p>
+    <p class="foot-note dim">Free Music Library: SoundHelix songs by T. Sch\u00fcrger (soundhelix.com) \u2014 free to use with credit. DeepWave Demo songs are synthesized in your browser. DeepWave is a VirrTech fork of Convx (GPL-3.0).</p>
   </section>
 
   <!-- ===================== LIBRARY (Convx Library destinations) ===================== -->
@@ -80,11 +80,11 @@
         <span class="dest-meta"><strong>History</strong><small id="countHistory">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="songs">
-        <span class="dest-tile" style="--t1:#38BDF8;--t2:#2563EB">♪</span>
+        <span class="dest-tile" style="--t1:#D9D9D9;--t2:#2563EB">♪</span>
         <span class="dest-meta"><strong>Songs</strong><small id="countSongs">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="albums">
-        <span class="dest-tile" style="--t1:#22D3EE;--t2:#3B82F6">💿</span>
+        <span class="dest-tile" style="--t1:#B5B5B5;--t2:#FFFFFF">💿</span>
         <span class="dest-meta"><strong>Albums</strong><small id="countAlbums">0 albums</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="artists">
@@ -96,11 +96,11 @@
         <span class="dest-meta"><strong>Your files</strong><small id="countFiles">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row accent-row" type="button" id="djSetBtn">
-        <span class="dest-tile" style="--t1:#22D3EE;--t2:#3B82F6">✨</span>
+        <span class="dest-tile" style="--t1:#B5B5B5;--t2:#FFFFFF">✨</span>
         <span class="dest-meta"><strong>DeepWave DJ Set</strong><small>Auto-order queue by tempo &amp; key harmony</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" id="destTransitionsBtn">
-        <span class="dest-tile" style="--t1:#38BDF8;--t2:#0284C7">🌊</span>
+        <span class="dest-tile" style="--t1:#D9D9D9;--t2:#0284C7">🌊</span>
         <span class="dest-meta"><strong>Song Transitions</strong><small>AutoMix · fades · presets</small></span><span class="chev">›</span>
       </button>
       <a class="dest-row" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">
@@ -170,7 +170,8 @@
 <!-- ===================== FULL PLAYER (Convx-style now-playing) ===================== -->
 <div id="playerOverlay" class="player-overlay" hidden>
   <div id="poBg" class="po-bg"></div>
-  <button id="poClose" class="po-close" type="button" aria-label="Close player">⌄</button>
+  <button id="poClose" class="po-close" type="button" aria-label="Close player">‹</button>
+  <span id="poTopLabel" class="po-top-label">DEEPWAVE</span>
   <div class="po-scroll">
     <div id="poArt" class="po-art">🌊</div>
     <div class="po-meta">
@@ -187,18 +188,19 @@
       <input id="poSeek" type="range" min="0" max="1000" value="0" aria-label="Seek" />
       <span id="durTime">0:00</span>
     </div>
-    <div class="po-controls">
-      <button id="poShuffle" class="ctrl" type="button" aria-label="Shuffle" title="Shuffle">🔀</button>
-      <button id="poPrev" class="ctrl big-icon" type="button" aria-label="Previous">⏮</button>
-      <button id="poPlay" class="ctrl play play-toggle" type="button" aria-label="Play or pause">▶</button>
-      <button id="poNext" class="ctrl big-icon" type="button" aria-label="Next">⏭</button>
-      <button id="poRepeat" class="ctrl" type="button" aria-label="Repeat" title="Repeat: off">🔁</button>
+    <div class="wheel" role="group" aria-label="Playback controls">
+      <button id="poShuffle" class="wheel-btn w-top" type="button" aria-label="Shuffle" title="Shuffle">🔀</button>
+      <button id="poRepeat" class="wheel-btn w-top-right" type="button" aria-label="Repeat" title="Repeat: off">🔁</button>
+      <button id="poPrev" class="wheel-btn w-left" type="button" aria-label="Previous">⏮</button>
+      <button id="poNext" class="wheel-btn w-right" type="button" aria-label="Next">⏭</button>
+      <button id="poPlay" class="wheel-btn w-bottom play-toggle" type="button" aria-label="Play or pause">▶</button>
+      <button id="poCenter" class="wheel-center" type="button" aria-label="Play or pause"></button>
     </div>
     <div class="po-actions">
-      <button id="poLike" class="po-action" type="button">🤍 <span>Like</span></button>
+      <button id="poLike" class="po-action" type="button">♡ <span>Like</span></button>
       <button id="poQueueBtn" class="po-action" type="button">☰ <span>Queue</span></button>
       <button id="poTransitionsBtn" class="po-action" type="button">🌊 <span>Transitions</span></button>
-      <label class="po-vol">🔊 <input id="poVolume" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
+      <label class="po-vol">Volume <input id="poVolume" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
     </div>
     <div id="queuePanel" class="queue-panel" hidden>
       <h3>Up next</h3>
