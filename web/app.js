@@ -233,9 +233,9 @@ function pushHistory(id) {
 }
 function toggleLike(id) {
   if (likedIds.has(id)) likedIds.delete(id); else likedIds.add(id);
-  saveLiked(); renderTracks();
+  saveLiked(); renderTracks(); onTrackChanged();
   const t = tracks.find((x) => x.id === id);
-  toast(likedIds.has(id) ? '♥ Liked “' + (t ? t.title : '') + '”' : 'Removed from Liked songs');
+  toast(likedIds.has(id) ? 'Liked “' + (t ? t.title : '') + '”' : 'Removed from Liked songs');
 }
 
 /* UI view state */
@@ -243,7 +243,23 @@ const ui = { tab: 'home', dest: 'songs', query: '', filter: null /* {type:'album
 
 function trackURL(t) { if (t.streamUrl) return t.streamUrl; if (!t._url && t.blob) t._url = URL.createObjectURL(t.blob); return t._url; }
 function tileHue(t) { let h = 0; const s = t.album || t.title || ''; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
-function tileGradient(t) { const h = tileHue(t); return 'linear-gradient(150deg,hsl(' + h + ' 13% 30%),hsl(' + ((h + 40) % 360) + ' 15% 16%))'; }
+function tileGradient(t) { return '#2b2b2d'; }
+/* Lucide-style thin monochrome icons (inline SVG, currentColor) */
+const ICONS = {
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
+  more: '<circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/>',
+};
+function icon(name) {
+  return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+}
+/* Cover art when present, otherwise a plain surface with a thin music-note icon */
+function artInner(t) {
+  if (t && t.artwork) return '<img class="art-img" src="' + esc(t.artwork) + '" alt="" loading="lazy" />';
+  return icon('music');
+}
 function tileText(t) { const s = (t.title || '?').trim(); return (s[0] || '?').toUpperCase(); }
 
 /* ---------------- transition planner (Android port) ---------------- */
@@ -454,7 +470,7 @@ decks.forEach((d, i) => d.addEventListener('error', () => { if (i === activeDeck
 
 /* ---------------- UI updates ---------------- */
 function updatePlayBtn() {
-  document.querySelectorAll('.play-toggle').forEach((b) => { b.textContent = isPlaying ? '❚❚' : '▶'; });
+  document.querySelectorAll('.play-toggle').forEach((b) => { b.innerHTML = isPlaying ? icon('pause') : icon('play'); });
   document.body.classList.toggle('paused', !isPlaying);
 }
 function onTrackChanged() {
@@ -462,16 +478,18 @@ function onTrackChanged() {
   if (t) {
     pushHistory(t.id);
     $('npTitle').textContent = t.title; $('npArtist').textContent = t.artist || 'Unknown artist';
-    const tile = $('npTile'); tile.textContent = tileText(t); tile.style.background = tileGradient(t);
+    const tile = $('npTile'); tile.innerHTML = artInner(t); tile.style.background = tileGradient(t);
     /* full-player overlay */
     $('poTitle').textContent = t.title;
     $('poArtist').textContent = t.artist || 'Unknown artist';
     $('poAlbum').textContent = t.album || '';
     $('poTopLabel').textContent = (t.album || 'DeepWave').toUpperCase();
-    const art = $('poArt'); art.textContent = tileText(t); art.style.background = tileGradient(t);
+    const art = $('poArt'); art.innerHTML = artInner(t); art.style.background = tileGradient(t);
     $('playerOverlay').style.setProperty('--po-hue', tileHue(t));
     const liked = likedIds.has(t.id);
-    $('poLike').innerHTML = (liked ? '\u2665' : '\u2661') + ' <span>' + (liked ? 'Liked' : 'Like') + '</span>';
+    $('poLike').innerHTML = icon('heart') + ' <span>' + (liked ? 'Liked' : 'Like') + '</span>';
+    $('poLike').classList.toggle('liked', liked);
+    $('miniLike').classList.toggle('liked', liked);
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || '', album: t.album || '' });
@@ -479,9 +497,9 @@ function onTrackChanged() {
     }
   } else {
     $('npTitle').textContent = 'Nothing playing'; $('npArtist').textContent = tracks.length ? 'Pick a song' : 'Add some music';
-    $('npTile').textContent = '🌊'; $('npTile').style.background = '';
+    $('npTile').innerHTML = icon('music'); $('npTile').style.background = '';
     $('poTitle').textContent = 'Nothing playing'; $('poArtist').textContent = ''; $('poAlbum').textContent = '';
-    $('poArt').textContent = '🌊'; $('poArt').style.background = '';
+    $('poArt').innerHTML = icon('music'); $('poArt').style.background = '';
   }
   $('previewBtn').disabled = !(t && nextIndex(true) >= 0 && currentIdx >= 0);
   updatePlayBtn(); renderTracks();
@@ -512,9 +530,9 @@ function songRowEl(t, pos) {
     '<span class="s-num">' + (i === currentIdx ? '<span class="playing-bars"><i></i><i></i><i></i></span>' : (pos + 1)) + '</span>' +
     '<div class="s-meta"><div class="s-title">' + esc(t.title) + '</div>' +
     '<div class="s-sub">' + esc(t.artist || 'Unknown artist') + (extras ? ' \u2022 ' + esc(extras) : '') + '</div></div>' +
-    '<button class="s-like' + (liked ? ' liked' : '') + '" data-like="' + esc(t.id) + '" aria-label="Like" title="Like">' + (liked ? '\u2665' : '\u2661') + '</button>' +
+    '<button class="s-like' + (liked ? ' liked' : '') + '" data-like="' + esc(t.id) + '" aria-label="Like" title="Like">' + icon('heart') + '</button>' +
     '<span class="s-dur">' + fmtTime(t.duration) + '</span>' +
-    '<button class="s-remove" data-remove="' + i + '" aria-label="Remove" title="Remove">\u22ee</button>';
+    '<button class="s-remove" data-remove="' + i + '" aria-label="Remove" title="Remove">' + icon('more') + '</button>';
   row.addEventListener('click', (e) => {
     if (e.target.closest('[data-like]') || e.target.closest('[data-remove]')) return;
     if (i === currentIdx) togglePlay(); else playTrack(i);
@@ -545,7 +563,7 @@ function groupCardEl(group, kind, inShelf) {
   const fake = { album: kind === 'album' ? group.name : '', title: group.name, artist: group.artist || group.name };
   const artCls = kind === 'artist' && !inShelf ? 'artist-avatar' : 'album-art';
   const sub = kind === 'album' ? (group.artist || '') : group.tracks.length + (group.tracks.length === 1 ? ' song' : ' songs');
-  card.innerHTML = '<div class="' + artCls + '" style="background:' + tileGradient(fake) + '">' + esc((group.name || '?')[0].toUpperCase()) + '</div>' +
+  card.innerHTML = '<div class="' + artCls + '" style="background:' + tileGradient(fake) + '">' + (kind === 'artist' && !inShelf ? esc((group.name || '?')[0].toUpperCase()) : artInner(group.tracks[0] || fake)) + '</div>' +
     '<div class="ac-title g-title">' + esc(group.name) + '</div><div class="ac-sub g-sub">' + esc(sub) + '</div>';
   card.addEventListener('click', () => {
     ui.filter = { type: kind, value: group.name };
@@ -557,7 +575,7 @@ function groupCardEl(group, kind, inShelf) {
 function trackCardEl(t, inShelf) {
   const card = document.createElement('div');
   card.className = inShelf ? 'album-card' : 'grid-card';
-  card.innerHTML = '<div class="album-art" style="background:' + tileGradient(t) + '">' + esc(tileText(t)) + '</div>' +
+  card.innerHTML = '<div class="album-art" style="background:' + tileGradient(t) + '">' + artInner(t) + '</div>' +
     '<div class="ac-title g-title">' + esc(t.title) + '</div><div class="ac-sub g-sub">' + esc(t.artist || 'Unknown artist') + '</div>';
   card.addEventListener('click', () => { const i = tracks.indexOf(t); if (i === currentIdx) togglePlay(); else playTrack(i); });
   return card;
@@ -572,8 +590,6 @@ function applyQueryFilter(list) {
   return out;
 }
 function renderHome() {
-  const h = new Date().getHours();
-  $('greeting').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const recent = historyIds.map((id) => byId.get(id)).filter(Boolean);
   const recentList = (recent.length ? recent : tracks).slice(0, 8);
@@ -584,7 +600,7 @@ function renderHome() {
     const i = tracks.indexOf(t);
     const b = document.createElement('button');
     b.className = 'quick-row'; b.type = 'button';
-    b.innerHTML = '<span class="q-art" style="background:' + tileGradient(t) + '">' + esc(tileText(t)) + '</span>' +
+    b.innerHTML = '<span class="q-art" style="background:' + tileGradient(t) + '">' + artInner(t) + '</span>' +
       '<span class="q-meta"><span class="q-title">' + esc(t.title) + '</span><br/><span class="q-sub">' + esc(t.artist || 'Unknown artist') + '</span></span>';
     b.addEventListener('click', () => { if (i === currentIdx) togglePlay(); else playTrack(i); });
     quick.appendChild(b);
@@ -611,6 +627,7 @@ function renderLibrary() {
   const chip = $('albumFilterChip');
   if (ui.filter) { chip.hidden = false; chip.textContent = (ui.filter.type === 'album' ? '💿 ' : '🎤 ') + ui.filter.value + ' ✕'; }
   else chip.hidden = true;
+  renderAlbumHead();
   const grid = $('libraryGrid'), list = $('libraryList');
   const titles = { liked: 'Liked songs', history: 'History', songs: 'Songs', albums: 'Albums', artists: 'Artists', files: 'Your files' };
   $('destTitle').textContent = titles[ui.dest] || 'Songs';
@@ -639,6 +656,20 @@ function renderQueue() {
   if (repeatMode === 1) for (let i = 0; i < currentIdx; i++) upcoming.push(tracks[i]);
   fillSongList(el, upcoming, 'Nothing up next — this is the last song.');
 }
+function renderAlbumHead() {
+  const head = $('albumViewHead');
+  if (!head) return;
+  const active = !!(ui.filter && ui.filter.type === 'album' && ui.dest === 'songs');
+  head.hidden = !active;
+  if (!active) return;
+  const group = albumGroups().find((g) => g.name === ui.filter.value);
+  if (!group) { head.hidden = true; return; }
+  $('avArt').innerHTML = artInner(group.tracks[0]);
+  $('avTitle').textContent = group.name;
+  $('avSub').textContent = (group.artist || '') + ' \u2022 ' + group.tracks.length + (group.tracks.length === 1 ? ' song' : ' songs');
+  $('albumHeartBtn').classList.toggle('liked', group.tracks.every((t) => likedIds.has(t.id)));
+}
+
 function renderTracks() {
   renderHome();
   renderLibrary();
@@ -650,8 +681,8 @@ function showView(view) {
   $('homeView').hidden = view !== 'home';
   $('libraryView').hidden = view !== 'library';
   $('transitionsView').hidden = view !== 'transitions';
-  $('tabHome').classList.toggle('active', view === 'home');
-  $('tabLibrary').classList.toggle('active', view === 'library');
+  $('navHomeBtn').classList.toggle('on', view === 'home');
+  $('navLibraryBtn').classList.toggle('on', view === 'library');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   renderTracks();
 }
@@ -695,13 +726,13 @@ function tick() {
     }
     if (!seeking) {
       const frac = Math.round(deck.currentTime / dur * 1000);
-      $('seekRange').value = frac;
+      const srEl = $('seekRange'); if (srEl) srEl.value = frac;
       const poSeek = $('poSeek'); if (poSeek) poSeek.value = frac;
       const sec = Math.floor(deck.currentTime);
       if (sec !== lastSecond) { lastSecond = sec; $('curTime').textContent = fmtTime(deck.currentTime); $('durTime').textContent = fmtTime(dur); }
     }
   } else if (!seeking) {
-    $('seekRange').value = 0;
+    const srEl0 = $('seekRange'); if (srEl0) srEl0.value = 0;
   }
   requestAnimationFrame(tick);
 }
@@ -841,6 +872,59 @@ function seedDemoTracks() {
   }));
   return [...FREE_SONGS, ...synth];
 }
+/* ---------------- Audius catalog (free full-track streaming) ---------------- */
+const AUDIUS_APP = 'DeepWaveWeb';
+async function audiusFetch(path) {
+  const ctl = new AbortController();
+  const timeout = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const res = await fetch('https://api.audius.co/v1' + path + (path.includes('?') ? '&' : '?') + 'app_name=' + AUDIUS_APP, { signal: ctl.signal });
+    if (!res.ok) throw new Error('Audius ' + res.status);
+    const json = await res.json();
+    return Array.isArray(json.data) ? json.data : [];
+  } finally { clearTimeout(timeout); }
+}
+function mapAudiusTrack(t) {
+  if (!t || !t.id || t.is_streamable === false) return null;
+  if (t.stream_conditions || t.is_stream_gated) return null;
+  const dur = t.duration || 0;
+  if (dur < 60 || dur > 1200) return null; // skip previews/short clips and hour-long mixes
+  let key = '';
+  if (t.musical_key) {
+    const m = String(t.musical_key).match(/^([A-Ga-g])\s*(flat|sharp)?\s*(minor|major)?/i);
+    if (m) key = m[1].toUpperCase() + (m[2] && m[2].toLowerCase() === 'flat' ? 'b' : m[2] ? '#' : '') + (m[3] && m[3].toLowerCase() === 'minor' ? 'm' : '');
+  }
+  return {
+    id: 'audius-' + t.id, title: t.title || 'Untitled', artist: (t.user && t.user.name) || 'Unknown artist',
+    album: t.genre || 'Audius', bpm: (t.bpm >= 40 && t.bpm <= 220) ? t.bpm : null, key,
+    genre: t.genre || 'Audius', duration: dur,
+    artwork: (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || null,
+    blob: null, _url: null,
+    streamUrl: 'https://api.audius.co/v1/tracks/' + t.id + '/stream?app_name=' + AUDIUS_APP,
+  };
+}
+async function loadAudiusTrending() {
+  const genres = ['Electronic', 'Hip-Hop', 'Pop'];
+  const results = await Promise.allSettled(genres.map((g) => audiusFetch('/tracks/trending?genre=' + encodeURIComponent(g) + '&limit=8')));
+  const seen = new Set(tracks.map((t) => t.id));
+  const fresh = [];
+  results.forEach((r) => {
+    if (r.status !== 'fulfilled') return;
+    r.value.forEach((raw) => { const t = mapAudiusTrack(raw); if (t && !seen.has(t.id)) { seen.add(t.id); fresh.push(t); } });
+  });
+  if (fresh.length) { tracks = [...fresh, ...tracks]; renderTracks(); }
+  return fresh.length;
+}
+async function audiusSearch(q, token) {
+  try {
+    const data = await audiusFetch('/tracks/search?query=' + encodeURIComponent(q) + '&limit=12');
+    if (token !== ui.audiusToken) return;
+    let added = 0;
+    data.forEach((raw) => { const t = mapAudiusTrack(raw); if (t && !tracks.some((x) => x.id === t.id)) { tracks.push(t); added++; } });
+    if (added) renderTracks();
+  } catch (e) { /* offline / API down — local search still works */ }
+}
+
 async function pregenerateDemos(list) {
   for (const t of list) { if (t.demoDef && !t.blob) { try { await ensureDemoBlob(t); } catch (e) {} } }
 }
@@ -876,8 +960,27 @@ function wire() {
   $('folderInput').addEventListener('change', (e) => { addFiles(e.target.files, 'folder'); e.target.value = ''; });
 
   /* tabs + views */
-  $('tabHome').addEventListener('click', () => showView('home'));
-  $('tabLibrary').addEventListener('click', () => showView('library'));
+  $('navHomeBtn').addEventListener('click', () => showView('home'));
+  $('navLibraryBtn').addEventListener('click', () => showView('library'));
+  $('searchToggleBtn').addEventListener('click', () => { const r = $('searchRow'); r.hidden = !r.hidden; if (!r.hidden) $('searchInput').focus(); });
+  $('albumBackBtn').addEventListener('click', () => { ui.filter = null; ui.dest = 'albums'; renderTracks(); });
+  $('albumHeartBtn').addEventListener('click', () => {
+    const group = albumGroups().find((g) => g.name === (ui.filter && ui.filter.value));
+    if (!group) return;
+    const allLiked = group.tracks.every((t) => likedIds.has(t.id));
+    group.tracks.forEach((t) => { if (allLiked) likedIds.delete(t.id); else likedIds.add(t.id); });
+    saveLiked(); renderTracks(); onTrackChanged();
+    toast(allLiked ? 'Removed album from Liked songs' : 'Album added to Liked songs');
+  });
+  $('albumDownloadBtn').addEventListener('click', () => {
+    const group = albumGroups().find((g) => g.name === (ui.filter && ui.filter.value));
+    const t = group && group.tracks[0];
+    if (!t) return;
+    if (t.streamUrl) { window.open(t.streamUrl, '_blank'); toast('Opening stream for \u201c' + t.title + '\u201d'); return; }
+    ensureDemoBlob(t).then(() => { const a = document.createElement('a'); a.href = trackURL(t); a.download = t.title + '.wav'; a.click(); }).catch(() => toast('Download unavailable for this track.'));
+  });
+  $('miniLike').addEventListener('click', (e) => { e.stopPropagation(); const t = tracks[currentIdx]; if (t) toggleLike(t.id); });
+  $('poMoreBtn').addEventListener('click', () => { const p = $('queuePanel'); p.hidden = !p.hidden; if (!p.hidden) renderQueue(); });
   document.querySelectorAll('.see-all').forEach((b) => b.addEventListener('click', () => { ui.dest = b.dataset.goto; showView('library'); }));
   $('destList').addEventListener('click', (e) => {
     const row = e.target.closest('[data-dest]');
@@ -892,12 +995,18 @@ function wire() {
   $('albumFilterChip').addEventListener('click', () => { ui.filter = null; renderTracks(); });
 
   /* search (Convx search overlay behaviour: typing jumps to filtered Songs) */
+  let searchTimer = null;
   $('searchInput').addEventListener('input', (e) => {
     ui.query = e.target.value.trim();
     if (ui.query) { ui.dest = 'songs'; if (ui.tab !== 'library') showView('library'); else renderTracks(); }
     else renderTracks();
+    clearTimeout(searchTimer);
+    if (ui.query.length >= 3) {
+      const token = (ui.audiusToken = (ui.audiusToken || 0) + 1);
+      const q = ui.query;
+      searchTimer = setTimeout(() => audiusSearch(q, token), 600);
+    }
   });
-  $('searchFab').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); $('searchInput').focus(); });
 
   /* transport (mini-player + full player share handlers) */
   document.querySelectorAll('.play-toggle').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); }));
@@ -907,9 +1016,7 @@ function wire() {
     if (d && d.currentTime > 3) { d.currentTime = 0; return; }
     if (currentIdx > 0) playTrack(currentIdx - 1, { autoplay: isPlaying || currentIdx >= 0 });
   };
-  $('nextBtn').addEventListener('click', (e) => { e.stopPropagation(); onNext(); });
   $('poNext').addEventListener('click', onNext);
-  $('prevBtn').addEventListener('click', (e) => { e.stopPropagation(); onPrev(); });
   $('poPrev').addEventListener('click', onPrev);
   $('poShuffle').addEventListener('click', () => { shuffle = !shuffle; $('poShuffle').classList.toggle('on', shuffle); toast('Shuffle ' + (shuffle ? 'on' : 'off')); });
   $('poRepeat').addEventListener('click', () => {
@@ -929,11 +1036,11 @@ function wire() {
     });
     input.addEventListener('change', () => { seeking = false; });
   };
-  wireSeek($('seekRange')); wireSeek($('poSeek'));
+  wireSeek($('poSeek'));
   $('poVolume').addEventListener('input', () => { readSettingsFromUI(); if (!fade) decks.forEach((d) => { try { d.volume = settings.volume; } catch (e) {} }); });
 
   /* full player */
-  $('poOpenBtn').addEventListener('click', (e) => { e.stopPropagation(); openPlayer(); });
+  $('miniPlayer').addEventListener('click', (e) => { if (!e.target.closest('button')) openPlayer(); });
   $('npMetaTap').addEventListener('click', openPlayer);
   $('npMetaTap').addEventListener('keydown', (e) => { if (e.key === 'Enter') openPlayer(); });
   $('npTile').addEventListener('click', openPlayer);
@@ -1017,5 +1124,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
   renderTracks(); onTrackChanged(); updatePlayBtn();
   requestAnimationFrame(tick);
+  if (!cleared) loadAudiusTrending().catch(() => {});
   if (tracks.some((t) => !t.demoDef)) toast('Welcome back — your library is restored. 🎵');
 })();

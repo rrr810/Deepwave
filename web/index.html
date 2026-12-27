@@ -4,44 +4,49 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>DeepWave by VirrTech — Web Player</title>
-<meta name="description" content="DeepWave on the web — the Convx-style player you know, with Apple-Music-style seamless transitions. Home, Library, and a built-in demo library ready to play." />
-<meta name="theme-color" content="#101010" />
+<meta name="description" content="DeepWave on the web — dark neumorphism player with seamless transitions, Convx-style Home and Library, and free music streaming from Audius." />
+<meta name="theme-color" content="#2b2b2d" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<!-- ===================== Top bar (brand + Convx-style search) ===================== -->
+<!-- ===================== Top bar: brand + Home/Library/Search ===================== -->
 <header class="topbar">
-  <div class="brand">
-    <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="6"  y="20" width="6" height="14" rx="3" fill="#8A8A8A"/>
-      <rect x="15" y="10" width="6" height="28" rx="3" fill="#B5B5B5"/>
-      <rect x="24" y="16" width="6" height="20" rx="3" fill="#D9D9D9"/>
-      <rect x="33" y="6"  width="6" height="34" rx="3" fill="#FFFFFF"/>
-    </svg>
-    <div class="brand-text">
+  <div class="topbar-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="6"  y="20" width="6" height="14" rx="3" fill="#8a8886"/>
+        <rect x="15" y="10" width="6" height="28" rx="3" fill="#b8b6b3"/>
+        <rect x="24" y="16" width="6" height="20" rx="3" fill="#d8d6d3"/>
+        <rect x="33" y="6"  width="6" height="34" rx="3" fill="#e6e4e0"/>
+      </svg>
       <span class="brand-name">DeepWave</span>
-      <span class="brand-sub">by VirrTech</span>
     </div>
+    <nav class="top-nav" aria-label="Main">
+      <button id="navHomeBtn" class="round-btn nav-btn on" type="button" aria-label="Home" title="Home"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button id="navLibraryBtn" class="round-btn nav-btn" type="button" aria-label="Library" title="Library"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></button>
+      <button id="searchToggleBtn" class="round-btn" type="button" aria-label="Search" title="Search"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <button id="transitionsBtnTop" class="round-btn" type="button" aria-label="Song Transitions" title="Song Transitions"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg></button>
+      <button id="installBtnTop" class="round-btn" type="button" aria-label="Install desktop app" title="Install desktop app"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button id="addBtnTop" class="round-btn" type="button" aria-label="Add music" title="Add music"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+    </nav>
   </div>
-  <label class="search-pill">
-    <span aria-hidden="true">🔍</span>
-    <input id="searchInput" type="search" placeholder="Search songs, albums, artists…" aria-label="Search your library" />
-  </label>
-  <div class="top-actions">
-    <button id="addBtnTop" class="top-btn wide" type="button">＋ Add music</button>
-    <button id="transitionsBtnTop" class="top-btn" type="button" title="Song Transitions" aria-label="Song Transitions">🌊</button>
-    <button id="installBtnTop" class="top-btn" type="button" title="Install desktop app" aria-label="Install desktop app">🖥️</button>
+  <div id="searchRow" class="search-row" hidden>
+    <label class="search-pill">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" type="search" placeholder="Search songs, artists, genres…" aria-label="Search your library" />
+    </label>
   </div>
 </header>
 
 <main id="main" class="main">
-  <!-- ===================== HOME (Convx Home shelves) ===================== -->
+  <!-- ===================== HOME ===================== -->
   <section id="homeView">
-    <h1 id="greeting" class="page-title">Good evening</h1>
-
     <div class="shelf-head"><h2>Recently played</h2></div>
     <div id="recentRow" class="shelf"></div>
 
@@ -49,68 +54,80 @@
     <div id="quickGrid" class="quick-grid"></div>
 
     <div class="shelf-head"><h2>Your albums</h2><button class="text-btn see-all" type="button" data-goto="albums">See all</button></div>
-    <div id="albumRow" class="shelf"></div>
+    <div id="albumRow" class="album-grid"></div>
 
     <div class="shelf-head"><h2>Songs</h2><button class="text-btn see-all" type="button" data-goto="songs">See all</button></div>
     <div id="homeSongList" class="song-list"></div>
 
     <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add your own audio files">
-      <div class="dz-title">📁 Add your own music</div>
+      <div class="dz-title">Add your own music</div>
       <div class="dz-sub">Drop MP3 / FLAC / WAV / OGG / M4A files anywhere on this page. They join your library instantly and stay in this browser.</div>
       <div class="dz-actions">
-        <button id="browseBtn" class="btn primary small" type="button">Browse files</button>
-        <button id="folderBtn" class="btn ghost small" type="button">Add folder</button>
+        <button id="browseBtn" class="btn small" type="button">Browse files</button>
+        <button id="folderBtn" class="btn small" type="button">Add folder</button>
       </div>
     </div>
 
-    <p class="foot-note">DeepWave by <strong>VirrTech</strong> · Web player with DeepWave transitions · <a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Get the Android app</a> · <button id="footInstallBtn" class="link-btn" type="button">Install desktop app</button></p>
-    <p class="foot-note dim">Free Music Library: SoundHelix songs by T. Schürger (soundhelix.com) — free to use with credit. DeepWave Demo songs are synthesized in your browser. DeepWave is a VirrTech fork of Convx (GPL-3.0).</p>
+    <p class="foot-note">DeepWave by <strong>VirrTech</strong> · Music streams from <strong>Audius</strong> (audius.co) and the free SoundHelix library (T. Schürger, soundhelix.com) · <a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Get the Android app</a> · <button id="footInstallBtn" class="link-btn" type="button">Install desktop app</button></p>
+    <p class="foot-note dim">DeepWave Demo songs are synthesized in your browser. DeepWave is a VirrTech fork of Convx (GPL-3.0) — your own files never leave your device.</p>
   </section>
 
-  <!-- ===================== LIBRARY (Convx Library destinations) ===================== -->
+  <!-- ===================== LIBRARY ===================== -->
   <section id="libraryView" hidden>
     <h1 class="page-title">Library</h1>
     <div class="dest-list" id="destList">
       <button class="dest-row" type="button" data-dest="liked">
-        <span class="dest-tile" style="--t1:#FB7185;--t2:#E11D48">♥</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
         <span class="dest-meta"><strong>Liked songs</strong><small id="countLiked">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="history">
-        <span class="dest-tile" style="--t1:#94A3B8;--t2:#475569">↺</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
         <span class="dest-meta"><strong>History</strong><small id="countHistory">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="songs">
-        <span class="dest-tile" style="--t1:#D9D9D9;--t2:#2563EB">♪</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
         <span class="dest-meta"><strong>Songs</strong><small id="countSongs">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="albums">
-        <span class="dest-tile" style="--t1:#B5B5B5;--t2:#FFFFFF">💿</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></svg></span>
         <span class="dest-meta"><strong>Albums</strong><small id="countAlbums">0 albums</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="artists">
-        <span class="dest-tile" style="--t1:#A78BFA;--t2:#7C3AED">🎤</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></span>
         <span class="dest-meta"><strong>Artists</strong><small id="countArtists">0 artists</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="files">
-        <span class="dest-tile" style="--t1:#FBBF24;--t2:#D97706">📁</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
         <span class="dest-meta"><strong>Your files</strong><small id="countFiles">0 songs</small></span><span class="chev">›</span>
       </button>
-      <button class="dest-row accent-row" type="button" id="djSetBtn">
-        <span class="dest-tile" style="--t1:#B5B5B5;--t2:#FFFFFF">✨</span>
+      <button class="dest-row" type="button" id="djSetBtn">
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg></span>
         <span class="dest-meta"><strong>DeepWave DJ Set</strong><small>Auto-order queue by tempo &amp; key harmony</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" id="destTransitionsBtn">
-        <span class="dest-tile" style="--t1:#D9D9D9;--t2:#0284C7">🌊</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg></span>
         <span class="dest-meta"><strong>Song Transitions</strong><small>AutoMix · fades · presets</small></span><span class="chev">›</span>
       </button>
       <a class="dest-row" href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">
-        <span class="dest-tile" style="--t1:#34D399;--t2:#059669">🤖</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>
         <span class="dest-meta"><strong>Android app</strong><small>Download the DeepWave APK</small></span><span class="chev">›</span>
       </a>
       <button class="dest-row" type="button" id="installRowBtn">
-        <span class="dest-tile" style="--t1:#94A3B8;--t2:#334155">🖥️</span>
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span>
         <span class="dest-meta"><strong>Desktop app</strong><small>Install DeepWave on this computer</small></span><span class="chev">›</span>
       </button>
+    </div>
+
+    <!-- Album view header (shown when an album is opened) -->
+    <div id="albumViewHead" class="album-view-head" hidden>
+      <button id="albumBackBtn" class="round-btn av-back" type="button" aria-label="Back to albums"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="av-art-wrap">
+        <button id="albumHeartBtn" class="round-btn av-side av-left" type="button" aria-label="Like album"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button>
+        <div id="avArt" class="av-art"></div>
+        <button id="albumDownloadBtn" class="round-btn av-side av-right" type="button" aria-label="Download"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
+      </div>
+      <h3 id="avTitle"></h3>
+      <p id="avSub"></p>
     </div>
 
     <div class="dest-head">
@@ -118,18 +135,18 @@
       <span id="destSub" class="muted"></span>
       <button id="albumFilterChip" class="chip-btn" type="button" hidden></button>
       <span class="spacer"></span>
-      <button id="addFilesDestBtn" class="btn primary small" type="button">＋ Add music</button>
-      <button id="clearBtn" class="btn ghost small danger" type="button">Clear library</button>
+      <button id="addFilesDestBtn" class="btn small" type="button">Add music</button>
+      <button id="clearBtn" class="btn small danger" type="button">Clear library</button>
     </div>
     <div id="libraryList" class="song-list"></div>
     <div id="libraryGrid" class="card-grid" hidden></div>
   </section>
 
-  <!-- ===================== SONG TRANSITIONS (Convx-style settings page) ===================== -->
+  <!-- ===================== SONG TRANSITIONS ===================== -->
   <section id="transitionsView" hidden>
-    <button id="backFromTransitions" class="back-btn" type="button">‹ Library</button>
+    <button id="backFromTransitions" class="back-btn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg> Library</button>
     <h1 class="page-title">Song Transitions</h1>
-    <p class="muted page-sub">The same settings as DeepWave Android. Beat-snapped fades when a BPM tag is present, a capped fade for unanalysed files, and a 120&nbsp;ms micro-fade for gapless album play-through.</p>
+    <p class="muted page-sub">The same settings as DeepWave Android. Beat-snapped fades when a BPM is known, a capped fade for unanalysed files, and a 120&nbsp;ms micro-fade for gapless album play-through.</p>
 
     <div class="settings-card">
       <label class="field">
@@ -159,21 +176,23 @@
         <label><input id="smoothToggle" type="checkbox" checked /> Smooth fade <small>Smootherstep curve instead of equal-power</small></label>
       </div>
       <div class="transition-row">
-        <button id="previewBtn" class="btn ghost small" type="button" disabled>▶ Preview next transition</button>
+        <button id="previewBtn" class="btn small" type="button" disabled>Preview next transition</button>
         <p id="planReadout" class="plan-readout">Play a track with a next-up song and the live DeepWave transition plan appears here.</p>
       </div>
-      <p class="muted small-note">Web note: DJ echo/filter layers and on-device tempo analysis are Android-only for now — beat sync here uses BPM/key tags in your files (the built-in Demo Library carries them).</p>
+      <p class="muted small-note">Audius tracks carry BPM and musical key from the source — beat sync and DJ Set ordering use them automatically. Your own files use embedded tags.</p>
     </div>
   </section>
 </main>
 
-<!-- ===================== FULL PLAYER (Convx-style now-playing) ===================== -->
+<!-- ===================== NOW PLAYING (click wheel) ===================== -->
 <div id="playerOverlay" class="player-overlay" hidden>
-  <div id="poBg" class="po-bg"></div>
-  <button id="poClose" class="po-close" type="button" aria-label="Close player">‹</button>
-  <span id="poTopLabel" class="po-top-label">DEEPWAVE</span>
   <div class="po-scroll">
-    <div id="poArt" class="po-art">🌊</div>
+    <div class="po-toprow">
+      <button id="poClose" class="round-btn" type="button" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span id="poTopLabel" class="po-top-label">DEEPWAVE</span>
+      <button id="poMoreBtn" class="round-btn" type="button" aria-label="More options"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button>
+    </div>
+    <div id="poArt" class="po-art"></div>
     <div class="po-meta">
       <h2 id="poTitle">—</h2>
       <p id="poArtist">—</p>
@@ -181,26 +200,25 @@
     </div>
     <div class="po-chips">
       <span id="poModeChip" class="chip">AutoMix</span>
-      <span id="poPlanChip" class="chip dim">Play a track to see its transition plan</span>
+      <span id="poPlanChip" class="chip">—</span>
     </div>
-    <div class="po-seek-row">
-      <span id="curTime">0:00</span>
+    <div class="po-seek">
       <input id="poSeek" type="range" min="0" max="1000" value="0" aria-label="Seek" />
-      <span id="durTime">0:00</span>
+      <div class="po-times"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
     </div>
     <div class="wheel" role="group" aria-label="Playback controls">
-      <button id="poShuffle" class="wheel-btn w-top" type="button" aria-label="Shuffle" title="Shuffle">🔀</button>
-      <button id="poRepeat" class="wheel-btn w-top-right" type="button" aria-label="Repeat" title="Repeat: off">🔁</button>
-      <button id="poPrev" class="wheel-btn w-left" type="button" aria-label="Previous">⏮</button>
-      <button id="poNext" class="wheel-btn w-right" type="button" aria-label="Next">⏭</button>
-      <button id="poPlay" class="wheel-btn w-bottom play-toggle" type="button" aria-label="Play or pause">▶</button>
+      <button id="poShuffle" class="wheel-btn w-top" type="button" aria-label="Shuffle" title="Shuffle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg></button>
+      <button id="poRepeat" class="wheel-btn w-top-right" type="button" aria-label="Repeat" title="Repeat: off"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+      <button id="poPrev" class="wheel-btn w-left" type="button" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><line x1="5" x2="5" y1="5" y2="19"/></svg></button>
+      <button id="poNext" class="wheel-btn w-right" type="button" aria-label="Next"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" x2="19" y1="5" y2="19"/></svg></button>
+      <button id="poPlay" class="wheel-btn w-bottom play-toggle" type="button" aria-label="Play or pause"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>
       <button id="poCenter" class="wheel-center" type="button" aria-label="Play or pause"></button>
     </div>
     <div class="po-actions">
-      <button id="poLike" class="po-action" type="button">♡ <span>Like</span></button>
-      <button id="poQueueBtn" class="po-action" type="button">☰ <span>Queue</span></button>
-      <button id="poTransitionsBtn" class="po-action" type="button">🌊 <span>Transitions</span></button>
-      <label class="po-vol">Volume <input id="poVolume" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
+      <button id="poLike" class="round-btn wide-btn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg> <span>Like</span></button>
+      <button id="poQueueBtn" class="round-btn wide-btn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg> <span>Queue</span></button>
+      <button id="poTransitionsBtn" class="round-btn wide-btn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg> <span>Transitions</span></button>
+      <label class="po-vol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.6 5.4a9 9 0 0 1 0 13.2"/></svg> <input id="poVolume" type="range" min="0" max="100" value="90" aria-label="Volume" /></label>
     </div>
     <div id="queuePanel" class="queue-panel" hidden>
       <h3>Up next</h3>
@@ -209,26 +227,16 @@
   </div>
 </div>
 
-<!-- ===================== Floating mini-player + tab bar (Convx-style) ===================== -->
-<div class="bottom-stack">
+<!-- ===================== Mini player (only bottom element) ===================== -->
+<div class="bottom-dock">
   <div id="miniPlayer" class="mini-player">
-    <input id="seekRange" class="mini-seek" type="range" min="0" max="1000" value="0" aria-label="Seek" />
-    <div id="npTile" class="np-tile">🌊</div>
-    <div class="np-text" id="npMetaTap" role="button" tabindex="0" aria-label="Open player">
+    <div id="npTile" class="np-tile"></div>
+    <div id="npMetaTap" class="np-text" role="button" tabindex="0" aria-label="Open player">
       <div id="npTitle" class="np-title">Nothing playing</div>
       <div id="npArtist" class="np-artist">Pick a song</div>
     </div>
-    <button id="prevBtn" class="mini-btn" type="button" aria-label="Previous">⏮</button>
-    <button id="playBtn" class="mini-btn play play-toggle" type="button" aria-label="Play or pause">▶</button>
-    <button id="nextBtn" class="mini-btn" type="button" aria-label="Next">⏭</button>
-    <button id="poOpenBtn" class="mini-btn expand" type="button" aria-label="Open full player">⤢</button>
-  </div>
-  <div class="tabbar-wrap">
-    <nav class="tabbar" aria-label="Main">
-      <button id="tabHome" class="tab active" type="button">🏠<span>Home</span></button>
-      <button id="tabLibrary" class="tab" type="button">🗂️<span>Library</span></button>
-    </nav>
-    <button id="searchFab" class="search-fab" type="button" aria-label="Search">🔍</button>
+    <button id="miniLike" class="round-btn mini-round" type="button" aria-label="Like"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button>
+    <button id="playBtn" class="round-btn mini-round play-toggle" type="button" aria-label="Play or pause"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>
   </div>
 </div>
 
