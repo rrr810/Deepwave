@@ -585,7 +585,7 @@ function applyQueryFilter(list) {
   if (ui.filter) out = out.filter((t) => ui.filter.type === 'album' ? (t.album || 'Unknown album') === ui.filter.value : (t.artist || 'Unknown artist') === ui.filter.value);
   if (ui.query) {
     const q = ui.query.toLowerCase();
-    out = out.filter((t) => ((t.title || '') + ' ' + (t.artist || '') + ' ' + (t.album || '')).toLowerCase().includes(q));
+    out = out.filter((t) => ((t.title || '') + ' ' + (t.artist || '') + ' ' + (t.album || '') + ' ' + (t.genre || '')).toLowerCase().includes(q));
   }
   return out;
 }
@@ -607,13 +607,16 @@ function renderHome() {
   });
   const albumRow = $('albumRow'); albumRow.innerHTML = '';
   albumGroups().slice(0, 8).forEach((g) => albumRow.appendChild(groupCardEl(g, 'album', true)));
+  const importRow = $('importRow');
+  if (importRow) { importRow.innerHTML = ''; tracks.filter((t) => t.imported).slice(0, 16).forEach((t) => importRow.appendChild(trackCardEl(t, true))); }
   fillSongList($('homeSongList'), tracks.slice(0, 8), 'No songs yet — add your own music below.');
 }
 function renderLibrary() {
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const liked = tracks.filter((t) => likedIds.has(t.id));
   const history = historyIds.map((id) => byId.get(id)).filter(Boolean);
-  const files = tracks.filter((t) => !t.demoDef);
+  const files = tracks.filter((t) => t.blob && !t.demoDef);
+  const imported = tracks.filter((t) => t.imported);
   const albums = albumGroups(), artists = artistGroups();
   const setCount = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   setCount('countLiked', liked.length + (liked.length === 1 ? ' song' : ' songs'));
@@ -622,6 +625,7 @@ function renderLibrary() {
   setCount('countAlbums', albums.length + (albums.length === 1 ? ' album' : ' albums'));
   setCount('countArtists', artists.length + (artists.length === 1 ? ' artist' : ' artists'));
   setCount('countFiles', files.length + (files.length === 1 ? ' song' : ' songs'));
+  setCount('countImported', imported.length + (imported.length === 1 ? ' song' : ' songs'));
   document.querySelectorAll('#destList [data-dest]').forEach((r) => r.classList.toggle('selected', r.dataset.dest === ui.dest));
   $('clearBtn').disabled = tracks.length === 0;
   const chip = $('albumFilterChip');
@@ -629,7 +633,7 @@ function renderLibrary() {
   else chip.hidden = true;
   renderAlbumHead();
   const grid = $('libraryGrid'), list = $('libraryList');
-  const titles = { liked: 'Liked songs', history: 'History', songs: 'Songs', albums: 'Albums', artists: 'Artists', files: 'Your files' };
+  const titles = { liked: 'Liked songs', history: 'History', songs: 'Songs', albums: 'Albums', artists: 'Artists', files: 'Your files', imported: 'Spotify import' };
   $('destTitle').textContent = titles[ui.dest] || 'Songs';
   if (ui.dest === 'albums' || ui.dest === 'artists') {
     const groups = ui.dest === 'albums' ? albums : artists;
@@ -644,6 +648,7 @@ function renderLibrary() {
   if (ui.dest === 'liked') { items = liked; emptyMsg = 'Songs you like will live here — tap 🤍 on any song.'; }
   else if (ui.dest === 'history') { items = history; emptyMsg = 'Songs you play will show up here.'; }
   else if (ui.dest === 'files') { items = files; emptyMsg = 'No files of your own yet — use “Add music” above.'; }
+  else if (ui.dest === 'imported') { items = imported; emptyMsg = 'No imported songs yet.'; }
   else items = applyQueryFilter(tracks);
   $('destSub').textContent = items.length + (items.length === 1 ? ' song' : ' songs') + (ui.query ? ' · matching “' + ui.query + '”' : '');
   fillSongList(list, items, emptyMsg);
@@ -872,6 +877,11 @@ function seedDemoTracks() {
   }));
   return [...FREE_SONGS, ...synth];
 }
+/* ---------------- Imported Spotify favorites (verified originals, archive.org) ---------------- */
+function seedImportedTracks() {
+  const list = (typeof window !== 'undefined' && window.DEEPWAVE_IMPORTED) || [];
+  return list.map((t) => ({ ...t, blob: null, _url: null, imported: true }));
+}
 /* ---------------- Audius catalog (free full-track streaming) ---------------- */
 const AUDIUS_APP = 'DeepWaveWeb';
 /* Audius developer app "deepwave" API Key — frontend-safe by design (the API Secret/Bearer Token must NEVER be in client code). */
@@ -995,6 +1005,8 @@ function wire() {
   ['installBtnTop', 'installRowBtn', 'footInstallBtn'].forEach((id) => { const el = $(id); if (el) el.addEventListener('click', installApp); });
   $('djSetBtn').addEventListener('click', () => { if (tracks.length < 2) toast('Add at least two songs first — then I\'ll order them like a DJ set.'); else applyDjSet(); });
   $('albumFilterChip').addEventListener('click', () => { ui.filter = null; renderTracks(); });
+  const importSeeAll = $('importSeeAll');
+  if (importSeeAll) importSeeAll.addEventListener('click', () => { ui.filter = null; ui.query = ''; const si = $('searchInput'); if (si) si.value = ''; ui.dest = 'imported'; showView('library'); });
 
   /* search (Convx search overlay behaviour: typing jumps to filtered Songs) */
   let searchTimer = null;
@@ -1118,7 +1130,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   try { cleared = !!localStorage.getItem('deepwave-web-cleared-v1'); } catch (e) {}
   if (!cleared) {
     const demos = seedDemoTracks();
-    tracks = [...demos, ...tracks];
+    const imported = seedImportedTracks();
+    tracks = [...imported, ...demos, ...tracks.filter((t) => !t.imported)];
     setTimeout(() => {
       pregenerateDemos(demos).catch(() => {});
       demos.filter((t) => t.streamUrl).forEach(async (t) => { const d = await probeDuration(t.streamUrl); if (d && isFinite(d)) { t.duration = d; renderTracks(); } });
