@@ -33,7 +33,7 @@ Any static host (Netlify, Cloudflare Pages, GitHub Pages serving `web/`) works i
 - **DJ Set:** greedy ordering ported from `DeepWaveDjSetPlanner` (tempo folded-ratio closeness, circle-of-fifths key harmony incl. Camelot notation, same-artist spacing), seeded near the median tempo.
 - **Tags:** minimal ID3v2 / ID3v1 / FLAC-Vorbis reader (title, artist, album, BPM, key) — beat sync on web uses embedded BPM tags, since browsers don't run Android's on-device analysis.
 - **Library:** files are stored as blobs in IndexedDB, so your playlist survives reloads. Nothing is uploaded anywhere. Settings persist in `localStorage`.
-- **Free Music Library:** SoundHelix example songs (by T. Schürger, soundhelix.com) streamed from their public MP3s — free to use with credit, credited in the app footer. Expanding this list with Internet Archive Netlabels (CC-licensed) tracks is the intended growth path.
+- **Real music out of the box:** the Audius open catalog (trending loads on start; search queries the full catalog) streams full tracks free, no API key needed. Only streamable full-length tracks are kept, with artwork and BPM/key tags when creators set them. SoundHelix songs (by T. Schürger, free with credit) remain as an offline fallback. Any direct stream URL works the same way (Internet Archive Netlabels, etc.).
 - **Demo Library:** 8 built-in songs (4 albums, 3 artists) synthesized in-browser with `OfflineAudioContext` (pad chords, bass, drums, seeded melodies), rendered to WAV on demand — they work fully offline and carry BPM/key metadata for beat sync, gapless pairs and DJ Set ordering.
 - **Media Session API:** lock-screen / OS media controls hook into the same transport.
 
@@ -42,11 +42,11 @@ Any static host (Netlify, Cloudflare Pages, GitHub Pages serving `web/`) works i
 - Browsers can't scan a device music library — you pick files/folders (folder picking is Chromium-only; file picking works everywhere).
 - Playback stops if the tab is fully closed; there's no background service like Android's.
 - No DJ echo/filter/reverb layers, no loudness analysis, no A–B loop yet (roadmap).
-- No licensed streaming catalogue — DeepWave plays **your** files, on every platform. (A Spotify-style catalogue would need music licences and servers; this is a local-file player.)
+- No licensed streaming catalogue — DeepWave plays your files plus the open Audius catalog, on every platform. (A Spotify-style catalogue would need music licences and servers.)
 
 ## Files
 
-- `index.html` — Convx-style UI in the matte reference theme: Home shelves (Recently played / Jump back in / albums / songs), Library destinations (Liked, History, Songs, Albums, Artists, Your files) with numbered tracklist rows, floating mini-player + glass tab bar, click-wheel full player, Song Transitions page
+- `index.html` — dark neumorphism UI: flat surfaces with raised/pressed soft shadows only (no gradients, no glass), Manrope + Lucide icons, one 420px column, top-bar Home/Library/Search, Home shelves + track rows, album view with heart/download, click-wheel full player, Song Transitions page
 - `styles.css` — DeepWave dark theme (matching the Android icon palette)
 - `app.js` — engine, planner port, DJ ordering, tag reader, IndexedDB library
 - `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` — PWA (desktop install + offline shell)
