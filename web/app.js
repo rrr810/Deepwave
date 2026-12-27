@@ -1010,7 +1010,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   if (!cleared) {
     const demos = seedDemoTracks();
     tracks = [...demos, ...tracks];
-    setTimeout(() => { pregenerateDemos(demos).catch(() => {}); }, 1200);
+    setTimeout(() => {
+      pregenerateDemos(demos).catch(() => {});
+      demos.filter((t) => t.streamUrl).forEach(async (t) => { const d = await probeDuration(t.streamUrl); if (d && isFinite(d)) { t.duration = d; renderTracks(); } });
+    }, 1200);
   }
   renderTracks(); onTrackChanged(); updatePlayBtn();
   requestAnimationFrame(tick);
