@@ -874,11 +874,13 @@ function seedDemoTracks() {
 }
 /* ---------------- Audius catalog (free full-track streaming) ---------------- */
 const AUDIUS_APP = 'DeepWaveWeb';
+/* Audius developer app "deepwave" API Key — frontend-safe by design (the API Secret/Bearer Token must NEVER be in client code). */
+const AUDIUS_API_KEY = '0xeeffad00b005e0649bc6e23de16032546b2fbb0f';
 async function audiusFetch(path) {
   const ctl = new AbortController();
   const timeout = setTimeout(() => ctl.abort(), 7000);
   try {
-    const res = await fetch('https://api.audius.co/v1' + path + (path.includes('?') ? '&' : '?') + 'app_name=' + AUDIUS_APP, { signal: ctl.signal });
+    const res = await fetch('https://api.audius.co/v1' + path + (path.includes('?') ? '&' : '?') + 'app_name=' + AUDIUS_APP, { signal: ctl.signal, headers: { 'x-api-key': AUDIUS_API_KEY } });
     if (!res.ok) throw new Error('Audius ' + res.status);
     const json = await res.json();
     return Array.isArray(json.data) ? json.data : [];
