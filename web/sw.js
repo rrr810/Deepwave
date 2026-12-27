@@ -1,6 +1,6 @@
 /* DeepWave Web service worker — offline shell (your audio files are never cached here) */
-const CACHE = 'deepwave-web-v4.1';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'deepwave-web-v4.2';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'imported.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

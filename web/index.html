@@ -56,6 +56,9 @@
     <div class="shelf-head"><h2>Your albums</h2><button class="text-btn see-all" type="button" data-goto="albums">See all</button></div>
     <div id="albumRow" class="album-grid"></div>
 
+    <div class="shelf-head"><h2>Imported from Spotify</h2><button class="text-btn see-all" type="button" id="importSeeAll">See all</button></div>
+    <div id="importRow" class="shelf"></div>
+
     <div class="shelf-head"><h2>Songs</h2><button class="text-btn see-all" type="button" data-goto="songs">See all</button></div>
     <div id="homeSongList" class="song-list"></div>
 
@@ -68,7 +71,7 @@
       </div>
     </div>
 
-    <p class="foot-note">DeepWave by <strong>VirrTech</strong> · Music streams from <strong>Audius</strong> (audius.co) and the free SoundHelix library (T. Schürger, soundhelix.com) · <a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Get the Android app</a> · <button id="footInstallBtn" class="link-btn" type="button">Install desktop app</button></p>
+    <p class="foot-note">DeepWave by <strong>VirrTech</strong> · Music streams from <strong>Audius</strong> (audius.co), the free SoundHelix library, and your imported Spotify favorites via the Internet Archive (T. Schürger, soundhelix.com) · <a href="https://drive.google.com/uc?id=1z2PCcaAhBsWQFpz4qj7bsL9Szqx0q7Yz&amp;export=download" target="_blank" rel="noopener">Get the Android app</a> · <button id="footInstallBtn" class="link-btn" type="button">Install desktop app</button></p>
     <p class="foot-note dim">DeepWave Demo songs are synthesized in your browser. DeepWave is a VirrTech fork of Convx (GPL-3.0) — your own files never leave your device.</p>
   </section>
 
@@ -91,6 +94,10 @@
       <button class="dest-row" type="button" data-dest="albums">
         <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></svg></span>
         <span class="dest-meta"><strong>Albums</strong><small id="countAlbums">0 albums</small></span><span class="chev">›</span>
+      </button>
+      <button class="dest-row" type="button" data-dest="imported">
+        <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></span>
+        <span class="dest-meta"><strong>Spotify import</strong><small id="countImported">0 songs</small></span><span class="chev">›</span>
       </button>
       <button class="dest-row" type="button" data-dest="artists">
         <span class="dest-tile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></span>
@@ -243,6 +250,7 @@
 <input id="fileInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" multiple hidden />
 <input id="folderInput" type="file" accept="audio/*,.mp3,.flac,.ogg,.wav,.m4a,.opus" webkitdirectory multiple hidden />
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="imported.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
