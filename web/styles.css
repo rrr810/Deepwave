@@ -90,6 +90,8 @@ input,select{font:inherit}
 body.paused .playing-bars i{animation-play-state:paused}
 @keyframes eqb{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1)}}
 .empty{color:var(--muted);text-align:center;padding:22px 10px;font-size:.9rem}
+.test-result{margin:2px 2px 12px;line-height:1.55;white-space:pre-line}
+.test-result .fail{color:#e29393}
 
 /* ---------- Dropzone / buttons / footer ---------- */
 .dropzone{background:var(--bg);box-shadow:var(--pressed);border-radius:24px;padding:24px 20px;text-align:center;cursor:pointer;margin-top:28px}

@@ -628,6 +628,8 @@ function renderLibrary() {
   setCount('countImported', imported.length + (imported.length === 1 ? ' song' : ' songs'));
   document.querySelectorAll('#destList [data-dest]').forEach((r) => r.classList.toggle('selected', r.dataset.dest === ui.dest));
   $('clearBtn').disabled = tracks.length === 0;
+  const tib = $('testImportsBtn'); if (tib) tib.hidden = !(ui.dest === 'imported' && imported.length);
+  const itr = $('importTestResult'); if (itr && ui.dest !== 'imported') itr.hidden = true;
   const chip = $('albumFilterChip');
   if (ui.filter) { chip.hidden = false; chip.textContent = (ui.filter.type === 'album' ? '💿 ' : '🎤 ') + ui.filter.value + ' ✕'; }
   else chip.hidden = true;
@@ -937,6 +939,59 @@ async function audiusSearch(q, token) {
   } catch (e) { /* offline / API down — local search still works */ }
 }
 
+/* Stream tester: proves each imported archive.org file actually loads/decodes
+ * in THIS browser (metadata probe, 4 at a time). Exist-checks alone cannot catch
+ * extensionless files or formats a browser rejects (e.g. .opus in Safari). */
+function probeStreamUrl(url, timeoutMs) {
+  return new Promise((resolve) => {
+    const a = new Audio();
+    let done = false; let timer = null;
+    const finish = (res) => {
+      if (done) return; done = true; clearTimeout(timer);
+      try { a.pause(); a.src = ''; } catch (e) {}
+      resolve(res);
+    };
+    timer = setTimeout(() => finish({ ok: false, why: 'timed out' }), timeoutMs || 9000);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => finish({ ok: true, duration: a.duration });
+    a.onerror = () => finish({ ok: false, why: 'could not load' });
+    a.src = url;
+  });
+}
+async function testImportStreams() {
+  const btn = $('testImportsBtn'), box = $('importTestResult');
+  const list = tracks.filter((t) => t.imported);
+  if (!list.length) { toast('No imported songs to test yet.'); return; }
+  if (btn) btn.disabled = true;
+  if (box) { box.hidden = false; box.textContent = 'Testing 0/' + list.length + ' imported streams\u2026'; }
+  const results = new Array(list.length);
+  let next = 0, doneCount = 0;
+  async function worker() {
+    while (next < list.length) {
+      const i = next++;
+      results[i] = await probeStreamUrl(list[i].streamUrl);
+      doneCount++;
+      if (box) box.textContent = 'Testing\u2026 ' + doneCount + '/' + list.length;
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  const failed = list.filter((t, i) => !results[i].ok);
+  const okCount = list.length - failed.length;
+  if (box) {
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.textContent = (failed.length ? '\u26a0\ufe0f ' : '\u2705 ') + okCount + ' of ' + list.length + ' imported streams play in this browser' + (failed.length ? ' \u2014 ' + failed.length + ' failed:' : '.');
+    box.appendChild(head);
+    failed.forEach((t) => {
+      const line = document.createElement('div');
+      line.className = 'fail';
+      line.textContent = '\u2715 ' + t.title + ' \u2014 ' + t.artist;
+      box.appendChild(line);
+    });
+  }
+  if (btn) { btn.disabled = false; btn.textContent = 'Test streams'; }
+  toast(failed.length ? okCount + '/' + list.length + ' imports OK \u2014 ' + failed.length + ' failed (details above).' : 'All ' + list.length + ' imported streams play \u2705', 5000);
+}
 async function pregenerateDemos(list) {
   for (const t of list) { if (t.demoDef && !t.blob) { try { await ensureDemoBlob(t); } catch (e) {} } }
 }
@@ -1007,6 +1062,8 @@ function wire() {
   $('albumFilterChip').addEventListener('click', () => { ui.filter = null; renderTracks(); });
   const importSeeAll = $('importSeeAll');
   if (importSeeAll) importSeeAll.addEventListener('click', () => { ui.filter = null; ui.query = ''; const si = $('searchInput'); if (si) si.value = ''; ui.dest = 'imported'; showView('library'); });
+  const testImportsBtn = $('testImportsBtn');
+  if (testImportsBtn) testImportsBtn.addEventListener('click', () => testImportStreams());
 
   /* search (Convx search overlay behaviour: typing jumps to filtered Songs) */
   let searchTimer = null;
